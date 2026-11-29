@@ -1,6 +1,12 @@
 import React from 'react';
 import { useToastStore, type ToastVariant } from '../store/toastStore';
-import { CheckCircle2, Info, AlertTriangle, XCircle, X } from 'lucide-react';
+import {
+  CheckCircle as CheckCircle2,
+  Info,
+  Warning as AlertTriangle,
+  XCircle,
+  X,
+} from '@phosphor-icons/react';
 
 const VARIANT_STYLES: Record<
   ToastVariant,

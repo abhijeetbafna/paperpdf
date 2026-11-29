@@ -5,15 +5,15 @@ import { exportModifiedPDF, loadPDFDocument } from '../../core/pdfEngine';
 import { StudioModal } from './StudioModal';
 import { PageThumbnail } from '../PageThumbnail';
 import {
-  Download,
+  DownloadSimple as Download,
   FileText,
-  ChevronLeft,
-  ChevronRight,
-  Zap,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  Lightning as Zap,
   Image as ImageIcon,
-  CheckCircle2,
-  Loader2,
-} from 'lucide-react';
+  CheckCircle as CheckCircle2,
+  SpinnerGap as Loader2,
+} from '@phosphor-icons/react';
 
 const formatBytes = (bytes: number) => {
   if (!bytes) return '0 B';

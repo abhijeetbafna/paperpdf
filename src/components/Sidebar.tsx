@@ -3,14 +3,14 @@ import { usePDFStore } from '../store/pdfStore';
 import { useToastStore } from '../store/toastStore';
 import { PageThumbnail } from './PageThumbnail';
 import {
-  RotateCw,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Layers,
-  LayoutGrid,
+  ArrowClockwise as RotateCw,
+  Trash as Trash2,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  Stack as Layers,
+  SquaresFour as LayoutGrid,
   Check,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 
 interface SidebarProps {
   isOpen: boolean;

@@ -1,7 +1,8 @@
 {
   "name": "paperpdf",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
+  "description": "100% client-side, privacy-first Editorial PDF Studio with in-place text editing, export preview & rename, table-to-Excel extraction, visual PDF diff, OCR, and TTS.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@types/qrcode": "^1.5.6",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",

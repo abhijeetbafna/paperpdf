@@ -3,19 +3,19 @@ import { usePDFStore } from '../store/pdfStore';
 import { useToastStore } from '../store/toastStore';
 import type { ToolMode } from '../types/pdf';
 import {
-  MousePointer2,
-  Edit3,
-  Type,
+  Cursor as MousePointer2,
+  PencilSimpleLine as Edit3,
+  TextT as Type,
   Image as ImageIcon,
   CheckSquare,
   Highlighter,
   Pencil,
   Square,
-  PenTool,
+  PenNib as PenTool,
   Eraser,
-  ShieldAlert,
-  LayoutGrid,
-} from 'lucide-react';
+  ShieldWarning as ShieldAlert,
+  SquaresFour as LayoutGrid,
+} from '@phosphor-icons/react';
 
 interface RailButtonProps {
   active?: boolean;

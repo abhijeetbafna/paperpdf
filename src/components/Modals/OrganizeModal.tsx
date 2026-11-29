@@ -4,7 +4,15 @@ import { useToastStore } from '../../store/toastStore';
 import { PageThumbnail } from '../PageThumbnail';
 import { PagePreviewLightbox } from '../PagePreviewLightbox';
 import { ModalDocumentDropzone } from './ModalDocumentDropzone';
-import { X, RotateCw, Trash2, LayoutGrid, Check, ExternalLink, Eye } from 'lucide-react';
+import {
+  X,
+  ArrowClockwise as RotateCw,
+  Trash as Trash2,
+  SquaresFour as LayoutGrid,
+  Check,
+  ArrowSquareOut as ExternalLink,
+  Eye,
+} from '@phosphor-icons/react';
 
 export const OrganizeModal: React.FC = () => {
   const { 

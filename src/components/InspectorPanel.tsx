@@ -1,11 +1,11 @@
 import React from 'react';
 import { usePDFStore } from '../store/pdfStore';
 import {
-  Sliders,
-  Trash2,
-  Combine,
+  SlidersHorizontal as Sliders,
+  Trash as Trash2,
+  Files as Combine,
   Scissors,
-  Zap,
+  Lightning as Zap,
   Lock,
   Hash,
   QrCode,
@@ -14,8 +14,8 @@ import {
   ArrowUpRight,
   Minus,
   FileText,
-  Sparkles,
-} from 'lucide-react';
+  Sparkle as Sparkles,
+} from '@phosphor-icons/react';
 
 const INK_COLORS = ['#2563eb', '#18181b', '#dc2626', '#059669', '#d97706', '#7c3aed'];
 const HIGHLIGHT_COLORS = ['#fef08a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#fed7aa'];

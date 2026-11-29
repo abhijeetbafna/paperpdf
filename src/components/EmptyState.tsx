@@ -2,25 +2,25 @@ import React, { useMemo, useRef, useState } from 'react';
 import { usePDFStore, type ActiveModalType } from '../store/pdfStore';
 import { useToastStore } from '../store/toastStore';
 import {
-  Upload,
-  Sparkles,
+  UploadSimple as Upload,
+  Receipt as Sparkles,
   ShieldCheck,
   Lock,
-  Zap,
-  FileUp,
-  FileCode,
-  Presentation,
-  GitCompare,
+  Lightning as Zap,
+  FilePlus as FileUp,
+  FileDoc as FileCode,
+  PresentationChart as Presentation,
+  GitDiff as GitCompare,
   Table,
-  Layers,
-  Volume2,
+  Stack as Layers,
+  SpeakerHigh as Volume2,
   QrCode,
-  ScanText,
-  Combine,
+  Scan as ScanText,
+  Files as Combine,
   ArrowUpRight,
   FileText,
-  CheckCircle2,
-} from 'lucide-react';
+  CheckCircle as CheckCircle2,
+} from '@phosphor-icons/react';
 
 type StudioCategory = 'all' | 'convert' | 'intelligence' | 'organize';
 

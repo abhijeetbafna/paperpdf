@@ -1,13 +1,13 @@
 import React from 'react';
 import { usePDFStore } from '../store/pdfStore';
 import {
-  ChevronLeft,
-  ChevronRight,
-  ZoomIn,
-  ZoomOut,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  MagnifyingGlassPlus as ZoomIn,
+  MagnifyingGlassMinus as ZoomOut,
   Lock,
-  Maximize2,
-} from 'lucide-react';
+  ArrowsOut as Maximize2,
+} from '@phosphor-icons/react';
 
 export const ViewportBar: React.FC = () => {
   const {

@@ -1,6 +1,11 @@
 import React, { useRef } from 'react';
 import { usePDFStore } from '../../store/pdfStore';
-import { Upload, FileText, Sparkles, RefreshCw } from 'lucide-react';
+import {
+  UploadSimple as Upload,
+  FileText,
+  Receipt as Sparkles,
+  ArrowsClockwise as RefreshCw,
+} from '@phosphor-icons/react';
 
 interface ModalDocumentDropzoneProps {
   title?: string;

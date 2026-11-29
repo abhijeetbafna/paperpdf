@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { IconContext } from '@phosphor-icons/react';
 import { usePDFStore } from './store/pdfStore';
 import { TopBar } from './components/TopBar';
 import { ToolRail } from './components/ToolRail';
@@ -47,7 +48,8 @@ export const App: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--surface-canvas)] text-zinc-900 dark:text-zinc-100 antialiased font-sans select-none transition-colors">
+    <IconContext.Provider value={{ weight: 'duotone' }}>
+      <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--surface-canvas)] text-zinc-900 dark:text-zinc-100 antialiased font-sans select-none transition-colors">
       {/* Slim Top Application Bar */}
       <TopBar
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
@@ -106,7 +108,8 @@ export const App: React.FC = () => {
           </span>
         </div>
       )}
-    </div>
+      </div>
+    </IconContext.Provider>
   );
 };
 
