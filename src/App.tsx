@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { usePDFStore } from './store/pdfStore';
-import { Header } from './components/Header';
+import { TopBar } from './components/TopBar';
+import { ToolRail } from './components/ToolRail';
 import { Sidebar } from './components/Sidebar';
 import { Workspace } from './components/Workspace';
+import { InspectorPanel } from './components/InspectorPanel';
 import { EmptyState } from './components/EmptyState';
+import { CommandPalette } from './components/CommandPalette';
+import { ToastContainer } from './components/ToastContainer';
 import { MergeModal } from './components/Modals/MergeModal';
 import { SplitModal } from './components/Modals/SplitModal';
 import { OrganizeModal } from './components/Modals/OrganizeModal';
@@ -26,23 +30,50 @@ import { TtsReaderModal } from './components/Modals/TtsReaderModal';
 export const App: React.FC = () => {
   const { documentBytes, activeModal, isLoading, loadingMessage } = usePDFStore();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isInspectorOpen, setIsInspectorOpen] = useState(true);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
+  // Global Cmd/Ctrl + K Command Palette Shortcut
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 antialiased font-sans select-none transition-colors">
-      {/* Top Application Header */}
-      <Header />
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--surface-canvas)] text-zinc-900 dark:text-zinc-100 antialiased font-sans select-none transition-colors">
+      {/* Slim Top Application Bar */}
+      <TopBar
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        isInspectorOpen={isInspectorOpen}
+        onToggleInspector={() => setIsInspectorOpen((prev) => !prev)}
+      />
 
-      {/* Main Workspace Area */}
-      <div className="flex flex-1 h-[calc(100vh-3.5rem)] overflow-hidden relative">
+      {/* Main Studio Area */}
+      <div className="flex flex-1 h-[calc(100vh-3rem)] overflow-hidden relative">
         {documentBytes ? (
           <>
+            <ToolRail />
             <Sidebar isOpen={isSidebarOpen} onToggle={() => setIsSidebarOpen(!isSidebarOpen)} />
             <Workspace />
+            {isInspectorOpen && <InspectorPanel />}
           </>
         ) : (
           <EmptyState />
         )}
       </div>
+
+      {/* Global Command Palette & Toast Notifications */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+      />
+      <ToastContainer />
 
       {/* Modals */}
       {activeModal === 'merge' && <MergeModal />}

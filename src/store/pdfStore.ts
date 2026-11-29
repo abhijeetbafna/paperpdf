@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useToastStore } from './toastStore';
 import type { 
   ToolMode, 
   PageDimension, 
@@ -109,9 +110,10 @@ interface PDFState {
   resetWorkspace: () => void;
 }
 
-const initialTheme = (typeof window !== 'undefined' && localStorage.getItem('lexis_theme') === 'light') 
-  ? 'light' 
-  : 'dark';
+const initialTheme: 'dark' | 'light' =
+  typeof window !== 'undefined' && localStorage.getItem('paperpdf_theme') === 'dark'
+    ? 'dark'
+    : 'light';
 
 if (typeof document !== 'undefined') {
   if (initialTheme === 'dark') {
@@ -201,7 +203,7 @@ export const usePDFStore = create<PDFState>((set, get) => ({
     } catch (error) {
       console.error('Failed to load PDF document:', error);
       set({ isLoading: false, loadingMessage: '' });
-      alert('Error parsing PDF. Please verify this is a valid PDF document.');
+      useToastStore.getState().showToast('Error parsing PDF. Please verify this is a valid PDF document.', 'error');
     }
   },
 

@@ -4,20 +4,61 @@
 
 @layer base {
   :root {
-    --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-serif: 'Instrument Serif', Georgia, serif;
     --font-mono: 'JetBrains Mono', monospace;
+
+    /* Editorial Atelier — Light ("Warm Alabaster Paper") */
+    --surface-canvas: #F7F5F0;
+    --surface-panel: #FFFFFF;
+    --surface-elevated: #FCFBF8;
+    --surface-subtle: #EFECE4;
+    --border-hairline: #E5E0D5;
+    --border-strong: #D3CCC0;
+    --text-primary: #181615;
+    --text-secondary: #5C5752;
+    --text-muted: #8A837A;
+    --accent-primary: #D94E28;
+    --accent-primary-hover: #BF411E;
+    --accent-indigo: #4338CA;
+    --accent-emerald: #15803D;
+  }
+
+  .dark {
+    /* Editorial Atelier — Dark ("Charcoal Studio") */
+    --surface-canvas: #121110;
+    --surface-panel: #191816;
+    --surface-elevated: #211F1D;
+    --surface-subtle: #2A2724;
+    --border-hairline: #2E2B27;
+    --border-strong: #3E3A34;
+    --text-primary: #F4F1EA;
+    --text-secondary: #B5AFA6;
+    --text-muted: #7C766E;
+    --accent-primary: #EE633D;
+    --accent-primary-hover: #D94E28;
+    --accent-indigo: #818CF8;
+    --accent-emerald: #34D399;
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
     margin: 0;
     padding: 0;
     width: 100vw;
     height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Custom Precision Scrollbars */
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Precision Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -26,35 +67,33 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.2);
-  border-radius: 3px;
+  background: rgba(138, 131, 122, 0.25);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.4);
+  background: rgba(138, 131, 122, 0.45);
 }
 
-/* Grid pattern for PDF workspace */
+/* Warm Architectural Dot Grid */
 .bg-grid-pattern {
-  background-size: 24px 24px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-image:
+    radial-gradient(circle, rgba(244, 241, 234, 0.06) 1px, transparent 1px);
 }
 
 .bg-grid-pattern-light {
-  background-size: 24px 24px;
-  background-image: 
-    linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-image:
+    radial-gradient(circle, rgba(24, 22, 21, 0.08) 1px, transparent 1px);
 }
 
-/* Canvas crisp rendering */
+/* Crisp PDF Canvas Rendering */
 canvas {
   image-rendering: -webkit-optimize-contrast;
   image-rendering: crisp-edges;
 }
 
-/* Custom animation keyframes */
+/* Motion Keyframes */
 @keyframes fadeInScale {
   from {
     opacity: 0;
@@ -66,6 +105,21 @@ canvas {
   }
 }
 
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-popover {
-  animation: fadeInScale 0.12s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeInScale 0.14s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUpFade 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

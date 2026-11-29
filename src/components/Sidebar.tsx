@@ -1,12 +1,14 @@
 import React from 'react';
 import { usePDFStore } from '../store/pdfStore';
+import { useToastStore } from '../store/toastStore';
 import { PageThumbnail } from './PageThumbnail';
-import { 
-  RotateCw, 
-  Trash2, 
-  ChevronLeft, 
-  ChevronRight, 
-  Layers
+import {
+  RotateCw,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+  LayoutGrid,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -15,15 +17,16 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
-  const { 
+  const {
     pdfDocProxy,
-    pageDimensions, 
-    deletedPages, 
-    currentPage, 
-    setCurrentPage, 
-    rotatePage, 
-    deletePage, 
-    pageRotations 
+    pageDimensions,
+    deletedPages,
+    currentPage,
+    setCurrentPage,
+    rotatePage,
+    deletePage,
+    pageRotations,
+    setActiveModal,
   } = usePDFStore();
 
   const activePages = pageDimensions.filter(p => !deletedPages.includes(p.pageNumber - 1));
@@ -41,11 +44,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
   }
 
   return (
-    <aside className="w-56 border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950 flex flex-col h-[calc(100vh-3.5rem)] select-none z-20 shrink-0 transition-colors">
+    <aside className="w-52 border-r border-[var(--border-hairline)] bg-[var(--surface-elevated)]/95 backdrop-blur-md flex flex-col h-full select-none z-20 shrink-0 transition-colors">
       {/* Sidebar Header */}
-      <div className="h-10 px-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-white/80 dark:bg-zinc-900/50 backdrop-blur">
+      <div className="h-10 px-3 border-b border-[var(--border-hairline)] flex items-center justify-between text-xs font-semibold text-[var(--text-primary)] bg-[var(--surface-panel)]/80 backdrop-blur">
         <div className="flex items-center gap-1.5">
-          <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+          <Layers className="w-3.5 h-3.5 text-[#D94E28]" />
           <span className="text-[11px] font-mono tracking-wider">PAGES ({activePages.length})</span>
         </div>
         <button
@@ -113,8 +116,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
                       e.stopPropagation();
                       if (activePages.length > 1) {
                         deletePage(pageIdx);
+                        useToastStore.getState().showToast(`Removed Page ${page.pageNumber}`, 'info');
                       } else {
-                        alert('Cannot delete the only page in the document.');
+                        useToastStore.getState().showToast('Cannot delete the only remaining page.', 'warning');
                       }
                     }}
                     className="p-1 rounded bg-zinc-100 dark:bg-zinc-800 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/80 transition-colors"
@@ -127,6 +131,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
             </div>
           );
         })}
+      </div>
+
+      {/* Sidebar Footer */}
+      <div className="p-2.5 border-t border-zinc-200/80 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-900/40">
+        <button
+          type="button"
+          onClick={() => setActiveModal('organize')}
+          className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200/70 dark:border-zinc-700/70 transition-colors"
+        >
+          <LayoutGrid className="w-3.5 h-3.5 text-indigo-500" />
+          <span>Organize Pages Grid</span>
+        </button>
       </div>
     </aside>
   );

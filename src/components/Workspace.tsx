@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { usePDFStore } from '../store/pdfStore';
 import { PageView } from './PageView';
+import { ViewportBar } from './ViewportBar';
 export const Workspace: React.FC = () => {
   const { 
     pageDimensions, 
@@ -126,6 +127,8 @@ export const Workspace: React.FC = () => {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         exportPDF();
+      } else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey) {
+        setActiveTool('select');
       } else if (e.key.toLowerCase() === 'e') {
         setActiveTool('edit-text');
       } else if (e.key.toLowerCase() === 't') {
@@ -154,7 +157,7 @@ export const Workspace: React.FC = () => {
   return (
     <main 
       ref={mainContainerRef}
-      className="flex-1 bg-zinc-100 dark:bg-zinc-950 bg-grid-pattern-light dark:bg-grid-pattern overflow-y-auto overflow-x-auto relative flex flex-col items-center py-6 px-4 transition-colors"
+      className="flex-1 bg-[var(--surface-canvas)] bg-grid-pattern-light dark:bg-grid-pattern overflow-y-auto overflow-x-auto relative flex flex-col items-center pt-6 pb-24 px-4 transition-colors"
     >
       {/* Pages Container */}
       <div className="flex flex-col items-center w-full max-w-full">
@@ -162,6 +165,9 @@ export const Workspace: React.FC = () => {
           <PageView key={page.pageNumber} pageNumber={page.pageNumber} />
         ))}
       </div>
+
+      {/* Floating Bottom Viewport & Page Pill */}
+      <ViewportBar />
     </main>
   );
 };

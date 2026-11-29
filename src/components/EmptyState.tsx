@@ -1,10 +1,10 @@
-import React, { useRef } from 'react';
-import { usePDFStore } from '../store/pdfStore';
-import { 
-  Upload, 
-  Sparkles, 
-  ShieldCheck, 
-  Cpu, 
+import React, { useMemo, useRef, useState } from 'react';
+import { usePDFStore, type ActiveModalType } from '../store/pdfStore';
+import { useToastStore } from '../store/toastStore';
+import {
+  Upload,
+  Sparkles,
+  ShieldCheck,
   Lock,
   Zap,
   FileUp,
@@ -14,224 +14,401 @@ import {
   Table,
   Layers,
   Volume2,
-  QrCode
+  QrCode,
+  ScanText,
+  Combine,
+  ArrowUpRight,
+  FileText,
+  CheckCircle2,
 } from 'lucide-react';
+
+type StudioCategory = 'all' | 'convert' | 'intelligence' | 'organize';
+
+interface StudioCard {
+  id: string;
+  title: string;
+  description: string;
+  category: Exclude<StudioCategory, 'all'>;
+  modal: ActiveModalType;
+  badge?: string;
+  accent: string;
+  icon: React.ReactNode;
+}
+
+const STUDIO_CARDS: StudioCard[] = [
+  {
+    id: 'diff',
+    title: 'Visual PDF Diff',
+    description: 'Compare 2 drafts side-by-side, with swipe overlay, heatmap & legal redline.',
+    category: 'intelligence',
+    modal: 'pdfDiff',
+    badge: '4 Modes',
+    accent: 'text-indigo-700 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+    icon: <GitCompare className="w-4 h-4" />,
+  },
+  {
+    id: 'table',
+    title: 'Smart Table to Excel',
+    description: 'Spatial clustering engine extracts PDF tables to .xlsx, .csv, or JSON.',
+    category: 'convert',
+    modal: 'tableExtractor',
+    badge: '.xlsx / .csv',
+    accent: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+    icon: <Table className="w-4 h-4" />,
+  },
+  {
+    id: 'word',
+    title: 'Word Studio',
+    description: 'Two-way PDF ↔ Microsoft Word (.docx) conversion preserving structure.',
+    category: 'convert',
+    modal: 'wordConverter',
+    badge: '2-Way',
+    accent: 'text-sky-700 dark:text-sky-400 bg-sky-500/10 border-sky-500/20',
+    icon: <FileCode className="w-4 h-4" />,
+  },
+  {
+    id: 'ppt',
+    title: 'PDF to PowerPoint',
+    description: 'Export crisp 16:9 presentation slides with extracted speaker notes.',
+    category: 'convert',
+    modal: 'pdfToPpt',
+    badge: '.pptx',
+    accent: 'text-orange-700 dark:text-orange-400 bg-orange-500/10 border-orange-500/20',
+    icon: <Presentation className="w-4 h-4" />,
+  },
+  {
+    id: 'ocr',
+    title: 'In-Browser OCR Studio',
+    description: 'Turn scanned PDFs & images into searchable text via WebAssembly Tesseract.',
+    category: 'intelligence',
+    modal: 'ocr',
+    badge: 'WASM',
+    accent: 'text-violet-700 dark:text-violet-400 bg-violet-500/10 border-violet-500/20',
+    icon: <ScanText className="w-4 h-4" />,
+  },
+  {
+    id: 'tts',
+    title: 'Natural Voice Reader',
+    description: 'Listen to documents aloud with live sentence highlighting & speed control.',
+    category: 'intelligence',
+    modal: 'ttsReader',
+    badge: 'TTS',
+    accent: 'text-teal-700 dark:text-teal-400 bg-teal-500/10 border-teal-500/20',
+    icon: <Volume2 className="w-4 h-4" />,
+  },
+  {
+    id: 'batch',
+    title: 'Batch Surgery Studio',
+    description: 'Bulk watermark, rotate, strip metadata, and export multiple PDFs as ZIP.',
+    category: 'organize',
+    modal: 'batchStudio',
+    badge: 'Bulk',
+    accent: 'text-[#D94E28] bg-[#D94E28]/10 border-[#D94E28]/20',
+    icon: <Layers className="w-4 h-4" />,
+  },
+  {
+    id: 'merge',
+    title: 'Merge PDFs',
+    description: 'Combine multiple PDF documents in any order with instant preview.',
+    category: 'organize',
+    modal: 'merge',
+    accent: 'text-blue-700 dark:text-blue-400 bg-blue-500/10 border-blue-500/20',
+    icon: <Combine className="w-4 h-4" />,
+  },
+  {
+    id: 'img2pdf',
+    title: 'Images to PDF',
+    description: 'Assemble PNG, JPG, and WebP images into a clean, print-ready PDF.',
+    category: 'convert',
+    modal: 'imagesToPdf',
+    accent: 'text-pink-700 dark:text-pink-400 bg-pink-500/10 border-pink-500/20',
+    icon: <FileUp className="w-4 h-4" />,
+  },
+  {
+    id: 'barcode',
+    title: 'QR & Barcode Studio',
+    description: 'Generate vector QR, Code 128, EAN-13, and Aztec codes for documents.',
+    category: 'organize',
+    modal: 'barcodeGenerator',
+    badge: 'Vector',
+    accent: 'text-purple-700 dark:text-purple-400 bg-purple-500/10 border-purple-500/20',
+    icon: <QrCode className="w-4 h-4" />,
+  },
+];
+
+const CATEGORY_TABS: { id: StudioCategory; label: string }[] = [
+  { id: 'all', label: 'All Studios' },
+  { id: 'intelligence', label: 'Compare & Intelligence' },
+  { id: 'convert', label: 'Convert & Extract' },
+  { id: 'organize', label: 'Organize & Batch' },
+];
 
 export const EmptyState: React.FC = () => {
   const { loadDocument, loadSampleDocument, isLoading, loadingMessage, setActiveModal } = usePDFStore();
+  const { showToast } = useToastStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<StudioCategory>('all');
+
+  const processFile = (file?: File) => {
+    if (!file) return;
+    if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result instanceof ArrayBuffer) {
+          loadDocument(new Uint8Array(event.target.result), file.name);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      showToast('Please select a valid .pdf file to open in the editor.', 'warning');
+    }
+  };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const file = e.dataTransfer.files?.[0];
-    if (file && file.type === 'application/pdf') {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result instanceof ArrayBuffer) {
-          loadDocument(new Uint8Array(event.target.result), file.name);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
+    setIsDragging(false);
+    processFile(e.dataTransfer.files?.[0]);
   };
 
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && file.type === 'application/pdf') {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result instanceof ArrayBuffer) {
-          loadDocument(new Uint8Array(event.target.result), file.name);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
-  };
+  const visibleStudios = useMemo(() => {
+    if (activeCategory === 'all') return STUDIO_CARDS;
+    return STUDIO_CARDS.filter((s) => s.category === activeCategory);
+  }, [activeCategory]);
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-zinc-50 dark:bg-zinc-950 bg-grid-pattern-light dark:bg-grid-pattern overflow-y-auto transition-colors">
-      <div className="w-full max-w-4xl space-y-6 text-center">
-        {/* Main Header */}
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/40 text-[11px] font-mono text-blue-600 dark:text-blue-400">
-            <Cpu className="w-3 h-3" /> Client-Side WebAssembly Engine • Zero Server Latency
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-4xl">
-            In-Place PDF Text Editor & Intelligence Studio
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto leading-relaxed">
-            Click existing text directly inside your PDF to edit it. Diff contracts, extract tables, generate vector QR codes, or convert to Word/PPT — 100% in-browser.
-          </p>
-        </div>
+    <div className="flex-1 overflow-y-auto bg-[var(--surface-canvas)] bg-grid-pattern-light dark:bg-grid-pattern transition-colors">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14 space-y-14">
+        {/* ---------------------------------------------------------------- */}
+        {/* Split Editorial Hero & Tactile Paper Dropzone                    */}
+        {/* ---------------------------------------------------------------- */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          {/* Left: Editorial Typography & CTAs */}
+          <div className="lg:col-span-7 space-y-6 text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface-panel)] border border-[var(--border-hairline)] shadow-xs text-[11px] font-mono text-[var(--text-secondary)]">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Local WebAssembly Engine · Zero Cloud Uploads</span>
+            </div>
 
-        {/* Drop Zone Box */}
-        <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-          className="border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 bg-white/80 dark:bg-zinc-900/60 hover:bg-white dark:hover:bg-zinc-900/90 rounded-2xl p-7 sm:p-9 cursor-pointer transition-all duration-200 shadow-lg dark:shadow-xl group relative overflow-hidden max-w-2xl mx-auto"
-        >
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileInput}
-            accept=".pdf"
-            className="hidden"
-          />
+            <h1 className="font-editorial text-5xl sm:text-6xl tracking-tight text-[var(--text-primary)] leading-[1.03]">
+              Edit, compare &amp; master PDFs{' '}
+              <span className="italic text-[#D94E28]">
+                right on your desk.
+              </span>
+            </h1>
 
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-4 space-y-3">
-              <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
-              <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300 animate-pulse">
-                {loadingMessage || 'Processing document...'}
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
+              Click any text inside a PDF to rewrite it in-place with automatic font matching.
+              Extract tables to Excel, redline contract drafts, run OCR, or convert to Word &amp; PowerPoint — 100% privately in your browser.
+            </p>
+
+            {/* Primary Actions */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#D94E28] hover:bg-[#BF411E] text-white text-sm font-semibold shadow-md shadow-[#D94E28]/20 transition-all active:scale-[0.99] cursor-pointer"
+              >
+                <Upload className="w-4 h-4" />
+                <span>Open PDF Document</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={loadSampleDocument}
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[var(--surface-panel)] hover:bg-[var(--surface-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] text-sm font-medium shadow-xs transition-all cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <span>Try Sample Invoice</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Direct In-Place Editing
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Zero Watermarks
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Air-Gapped Ready
               </span>
             </div>
-          ) : (
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 group-hover:border-blue-500/40 transition-all shadow-md">
-                <Upload className="w-6 h-6" />
-              </div>
+          </div>
 
-              <div className="space-y-1">
-                <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                  Drop your PDF here, or <span className="text-blue-600 dark:text-blue-400 underline underline-offset-2">browse files</span>
-                </div>
-                <div className="text-xs text-zinc-500 dark:text-zinc-500">
-                  Supports standard documents, scanned invoices, legal contracts, and forms.
-                </div>
-              </div>
+          {/* Right: Layered Paper Dropzone Card */}
+          <div className="lg:col-span-5 relative">
+            {/* Subtle stacked paper shadow layer */}
+            <div className="hidden sm:block absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-3xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] pointer-events-none" />
 
-              {/* Sample Document Fast Action */}
-              <div className="pt-2">
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
+              className={`relative rounded-3xl p-8 sm:p-10 border-2 border-dashed cursor-pointer transition-all duration-200 shadow-[0_12px_36px_rgba(24,22,21,0.06)] dark:shadow-2xl overflow-hidden group ${
+                isDragging
+                  ? 'border-[#D94E28] bg-[#D94E28]/5 scale-[1.01]'
+                  : 'border-[var(--border-strong)] bg-[var(--surface-panel)] hover:border-[#D94E28]/70'
+              }`}
+            >
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={(e) => processFile(e.target.files?.[0])}
+                accept=".pdf"
+                className="hidden"
+              />
+
+              {isLoading ? (
+                <div className="flex flex-col items-center justify-center py-10 space-y-3">
+                  <div className="w-10 h-10 border-2 border-[#D94E28]/30 border-t-[#D94E28] rounded-full animate-spin" />
+                  <span className="text-xs font-medium text-[var(--text-secondary)] animate-pulse">
+                    {loadingMessage || 'Processing document...'}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center text-center space-y-4">
+                  <div className="w-16 h-16 rounded-2xl bg-[#D94E28]/10 border border-[#D94E28]/20 flex items-center justify-center text-[#D94E28] group-hover:scale-105 transition-transform">
+                    <FileText className="w-7 h-7" />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-base font-semibold text-[var(--text-primary)]">
+                      Drop your PDF here
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] max-w-xs mx-auto leading-relaxed">
+                      or <span className="text-[#D94E28] font-semibold underline underline-offset-2">browse from device</span>.
+                      Supports contracts, scanned invoices, forms &amp; reports.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
+                    {['PDF', 'AcroForm', 'OCR', 'XLSX', 'DOCX', 'PPTX'].map((fmt) => (
+                      <span
+                        key={fmt}
+                        className="px-2 py-0.5 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[10px] font-mono font-medium text-[var(--text-secondary)]"
+                      >
+                        {fmt}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------------- */}
+        {/* Categorized Studio Bento Grid                                    */}
+        {/* ---------------------------------------------------------------- */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+            <div>
+              <span className="text-[11px] font-mono uppercase tracking-widest text-[#D94E28] font-semibold">
+                Workstation Modules
+              </span>
+              <h2 className="font-editorial text-3xl text-[var(--text-primary)] mt-0.5">
+                Specialized Studios
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-1 bg-[var(--surface-subtle)] p-1 rounded-xl border border-[var(--border-hairline)] overflow-x-auto">
+              {CATEGORY_TABS.map((tab) => (
                 <button
+                  key={tab.id}
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    loadSampleDocument();
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-800 dark:text-zinc-200 transition-colors shadow-sm"
+                  onClick={() => setActiveCategory(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
+                    activeCategory === tab.id
+                      ? 'bg-[var(--surface-panel)] text-[var(--text-primary)] shadow-xs border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-                  <span>Try Sample Commercial Invoice (1-Click Test)</span>
+                  {tab.label}
                 </button>
-              </div>
+              ))}
             </div>
-          )}
-        </div>
-
-        {/* Quick Tool Launchers Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 text-left max-w-3xl mx-auto">
-          <div 
-            onClick={() => setActiveModal('pdfDiff')}
-            className="p-3 rounded-xl bg-white/70 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 hover:border-indigo-500/50 dark:hover:border-indigo-500/50 cursor-pointer transition-all shadow-sm hover:scale-[1.02] group"
-          >
-            <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-indigo-600 transition-colors">
-              <GitCompare className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> Visual PDF Diff
-            </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight">
-              Compare 2 drafts with swipe overlay.
-            </p>
           </div>
 
-          <div 
-            onClick={() => setActiveModal('tableExtractor')}
-            className="p-3 rounded-xl bg-white/70 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 cursor-pointer transition-all shadow-sm hover:scale-[1.02] group"
-          >
-            <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-emerald-600 transition-colors">
-              <Table className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Smart Table to Excel
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            {visibleStudios.map((studio) => (
+              <button
+                key={studio.id}
+                type="button"
+                onClick={() => setActiveModal(studio.modal)}
+                className="group text-left p-4 rounded-2xl bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] border border-[var(--border-hairline)] hover:border-[#D94E28]/50 transition-all shadow-[0_2px_8px_rgba(24,22,21,0.03)] hover:shadow-[0_8px_24px_rgba(24,22,21,0.07)] flex flex-col justify-between gap-3 cursor-pointer"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${studio.accent}`}>
+                      {studio.icon}
+                    </div>
+                    {studio.badge && (
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--surface-subtle)] text-[10px] font-mono text-[var(--text-secondary)] border border-[var(--border-hairline)]">
+                        {studio.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[#D94E28] transition-colors flex items-center justify-between">
+                      <span>{studio.title}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed mt-1">
+                      {studio.description}
+                    </p>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------------- */}
+        {/* Privacy & Architecture Footer                                    */}
+        {/* ---------------------------------------------------------------- */}
+        <footer className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[var(--border-hairline)] text-xs">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+              <Lock className="w-4 h-4" />
             </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight">
-              Extract tabular data to .xlsx & CSV.
-            </p>
+            <div>
+              <div className="font-semibold text-[var(--text-primary)]">100% In-Browser Privacy</div>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                Every byte stays in local memory. Ideal for contracts, tax filings &amp; medical records.
+              </p>
+            </div>
           </div>
 
-          <div 
-            onClick={() => setActiveModal('pdfToPpt')}
-            className="p-3 rounded-xl bg-white/70 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 hover:border-orange-500/50 dark:hover:border-orange-500/50 cursor-pointer transition-all shadow-sm hover:scale-[1.02] group"
-          >
-            <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-orange-600 transition-colors">
-              <Presentation className="w-4 h-4 text-orange-600 dark:text-orange-400" /> PDF to PPT
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-[#D94E28]/10 text-[#D94E28] border border-[#D94E28]/20 shrink-0">
+              <Zap className="w-4 h-4" />
             </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight">
-              Export 16:9 PowerPoint slides.
-            </p>
+            <div>
+              <div className="font-semibold text-[var(--text-primary)]">Zero Upload Latency</div>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                No server queues or file size limits. Instantaneous rendering via PDF.js &amp; pdf-lib.
+              </p>
+            </div>
           </div>
 
-          <div 
-            onClick={() => setActiveModal('wordConverter')}
-            className="p-3 rounded-xl bg-white/70 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 hover:border-blue-500/50 dark:hover:border-blue-500/50 cursor-pointer transition-all shadow-sm hover:scale-[1.02] group"
-          >
-            <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-blue-600 transition-colors">
-              <FileCode className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Word Studio
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
+              <ShieldCheck className="w-4 h-4" />
             </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight">
-              Two-way PDF ↔ Word (.docx).
-            </p>
-          </div>
-
-          <div 
-            onClick={() => setActiveModal('batchStudio')}
-            className="p-3 rounded-xl bg-white/70 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 cursor-pointer transition-all shadow-sm hover:scale-[1.02] group"
-          >
-            <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-emerald-600 transition-colors">
-              <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Batch Surgery
+            <div>
+              <div className="font-semibold text-[var(--text-primary)]">Clean, Unwatermarked Exports</div>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                Export crisp vector PDFs, Excel sheets, Word docs, and slides with zero paywalls.
+              </p>
             </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight">
-              Bulk watermark, rotate & ZIP.
-            </p>
           </div>
-
-          <div 
-            onClick={() => setActiveModal('barcodeGenerator')}
-            className="p-3 rounded-xl bg-white/70 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 hover:border-purple-500/50 dark:hover:border-purple-500/50 cursor-pointer transition-all shadow-sm hover:scale-[1.02] group"
-          >
-            <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-purple-600 transition-colors">
-              <QrCode className="w-4 h-4 text-purple-600 dark:text-purple-400" /> QR & Barcode
-            </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight">
-              Generate & stamp vector codes.
-            </p>
-          </div>
-
-          <div 
-            onClick={() => setActiveModal('ttsReader')}
-            className="p-3 rounded-xl bg-white/70 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 hover:border-blue-500/50 dark:hover:border-blue-500/50 cursor-pointer transition-all shadow-sm hover:scale-[1.02] group"
-          >
-            <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-blue-600 transition-colors">
-              <Volume2 className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Natural Voice (TTS)
-            </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight">
-              Read document aloud with tracking.
-            </p>
-          </div>
-
-          <div 
-            onClick={() => setActiveModal('imagesToPdf')}
-            className="p-3 rounded-xl bg-white/70 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 hover:border-pink-500/50 dark:hover:border-pink-500/50 cursor-pointer transition-all shadow-sm hover:scale-[1.02] group"
-          >
-            <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 group-hover:text-pink-600 transition-colors">
-              <FileUp className="w-4 h-4 text-pink-600 dark:text-pink-400" /> Images to PDF
-            </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-tight">
-              Combine JPG/PNG into PDF.
-            </p>
-          </div>
-        </div>
-
-        {/* Security & Privacy Banner */}
-        <div className="flex items-center justify-center gap-4 text-[11px] text-zinc-500 pt-2 border-t border-zinc-200 dark:border-zinc-900">
-          <span className="flex items-center gap-1">
-            <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> 100% In-Browser Privacy
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1">
-            <Zap className="w-3 h-3 text-blue-600 dark:text-blue-400" /> No File Upload to Cloud
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3 h-3 text-purple-600 dark:text-purple-400" /> Zero Watermarks
-          </span>
-        </div>
+        </footer>
       </div>
     </div>
   );
