@@ -210,8 +210,8 @@ export async function extractPageTextItems(
           let fgG = bgLuminance < 128 ? 255 : 0;
           let fgB = bgLuminance < 128 ? 255 : 0;
 
-          const stepX = Math.max(1, Math.floor(bw / 12));
-          const stepY = Math.max(1, Math.floor(bh / 6));
+          const stepX = Math.max(1, Math.floor(bw / 60));
+          const stepY = Math.max(1, Math.floor(bh / 16));
 
           for (let y = by; y < by + bh; y += stepY) {
             for (let x = bx; x < bx + bw; x += stepX) {
@@ -389,7 +389,81 @@ export async function exportModifiedPDF(
     }
   }
 
-  // 2. Process in-place text modifications & moved text
+  // 1b. Permanently purge old text operators from any page with text edits/deletions or redactions
+  // by replacing the underlying page stream with a crisp 2.5x rasterized background image,
+  // then drawing the new/edited text as real selectable vector PDF text on top.
+  const dirtyPageIndices = new Set<number>();
+  for (const item of Object.values(textModifications)) {
+    if (deletedPages.includes(item.pageIndex)) continue;
+    const origDomX = item.originalDomX ?? item.domX;
+    const origDomY = item.originalDomY ?? item.domY;
+    const isActuallyChanged =
+      item.isDeleted ||
+      item.text !== item.originalText ||
+      item.domX !== origDomX ||
+      item.domY !== origDomY;
+    if (isActuallyChanged) dirtyPageIndices.add(item.pageIndex);
+  }
+  for (const red of redactions) {
+    if (!deletedPages.includes(red.pageIndex)) dirtyPageIndices.add(red.pageIndex);
+  }
+
+  if (dirtyPageIndices.size > 0 && typeof document !== 'undefined') {
+    try {
+      const { pdfDoc: pdfJsDoc } = await loadPDFDocument(originalBytes.slice(0));
+      for (const pageIdx of dirtyPageIndices) {
+        const oldPage = pages[pageIdx];
+        if (!oldPage) continue;
+        const { width: pageWidth, height: pageHeight } = oldPage.getSize();
+        const origRot = oldPage.getRotation().angle;
+
+        const jsPage = await pdfJsDoc.getPage(pageIdx + 1);
+        const renderScale = 2.5;
+        const viewport = jsPage.getViewport({ scale: renderScale });
+
+        const offscreen = document.createElement('canvas');
+        offscreen.width = Math.ceil(viewport.width);
+        offscreen.height = Math.ceil(viewport.height);
+        const ctx = offscreen.getContext('2d', { alpha: false });
+        if (ctx) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+          await (jsPage.render as any)({
+            canvasContext: ctx,
+            viewport,
+            canvas: offscreen,
+          }).promise;
+
+          const pngBlob = await new Promise<Blob | null>((resolve) =>
+            offscreen.toBlob((b) => resolve(b), 'image/png')
+          );
+          if (pngBlob) {
+            const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+            const embeddedBg = await pdfDoc.embedPng(pngBytes);
+            pdfDoc.removePage(pageIdx);
+            const cleanPage = pdfDoc.insertPage(pageIdx, [pageWidth, pageHeight]);
+            if (origRot) {
+              cleanPage.setRotation(degrees(origRot));
+            }
+            cleanPage.drawImage(embeddedBg, {
+              x: 0,
+              y: 0,
+              width: pageWidth,
+              height: pageHeight,
+            });
+            pages[pageIdx] = cleanPage;
+          }
+        }
+      }
+    } catch (purgeErr) {
+      console.warn('Could not flatten edited page background, falling back to mask:', purgeErr);
+    }
+  }
+
+  // 2. Process in-place text modifications & moved text (TWO-PASS to prevent whiteout from clipping adjacent lines)
+  const modifiedItemsToDraw: Array<{ item: ExtractedTextItem; page: any }> = [];
+
+  // Pass 1: Erase all original text glyphs at their ORIGINAL positions first
   for (const item of Object.values(textModifications)) {
     if (deletedPages.includes(item.pageIndex)) continue;
     const page = pages[item.pageIndex];
@@ -402,37 +476,44 @@ export async function exportModifiedPDF(
 
     const origPdfX = item.originalX ?? item.x;
     const origPdfY = item.originalY ?? item.y;
+    const fontSize = Math.max(6, item.fontSize || 12);
     const boxWidth = Math.max(item.width, 10);
-    const boxHeight = Math.max(item.height, item.fontSize * 1.2);
+    // Cover descenders below baseline (~0.28 * fontSize) and ascenders above baseline (~0.88 * fontSize)
+    // without bleeding into the line above.
+    const descenderPad = Math.max(2.5, fontSize * 0.28);
+    const boxHeight = Math.max(fontSize * 1.15, Math.min(item.height || fontSize * 1.15, fontSize * 1.2));
 
-    // Step A: Erase original text glyphs at ORIGINAL position
     const effectiveBg = item.backgroundColor || (item.color === '#ffffff' ? '#000000' : '#ffffff');
     const bgColor = hexToRgb(effectiveBg);
     page.drawRectangle({
-      x: Math.max(0, origPdfX - 1.5),
-      y: Math.max(0, origPdfY - 2.5),
-      width: boxWidth + 3,
-      height: boxHeight + 4,
+      x: Math.max(0, origPdfX - 2.5),
+      y: Math.max(0, origPdfY - descenderPad),
+      width: boxWidth + 6,
+      height: boxHeight + descenderPad * 0.6,
       color: bgColor,
     });
 
-    // Step B: If not deleted, draw updated text at NEW position (item.x, item.y)
     if (!item.isDeleted && item.text && item.text.length > 0) {
-      const font = getEmbeddedFont(item.fontFamily, item.isBold, item.isItalic);
-      const textColor = hexToRgb(item.color || '#000000');
-      const lines = item.text.split('\n');
-      const lineStep = Math.max(6, item.fontSize) * 1.25;
-
-      lines.forEach((line, idx) => {
-        page.drawText(line, {
-          x: item.x,
-          y: item.y - (idx * lineStep),
-          size: Math.max(6, item.fontSize),
-          font,
-          color: textColor,
-        });
-      });
+      modifiedItemsToDraw.push({ item, page });
     }
+  }
+
+  // Pass 2: Draw all updated text at NEW positions AFTER all whiteouts are complete
+  for (const { item, page } of modifiedItemsToDraw) {
+    const font = getEmbeddedFont(item.fontFamily, item.isBold, item.isItalic);
+    const textColor = hexToRgb(item.color || '#000000');
+    const lines = item.text.split('\n');
+    const lineStep = Math.max(6, item.fontSize) * 1.25;
+
+    lines.forEach((line, idx) => {
+      page.drawText(line, {
+        x: item.x,
+        y: item.y - (idx * lineStep),
+        size: Math.max(6, item.fontSize),
+        font,
+        color: textColor,
+      });
+    });
   }
 
   // 3. Process Annotations (Highlights, Whiteouts, Signatures, Added Text)

@@ -897,13 +897,13 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
     const itemWidth = (itemData.width || 80) * zoom;
     const itemHeight = (itemData.height || 20) * zoom;
 
-    // Compact toolbar dimensions (~340px)
-    const toolbarWidth = 345;
-    const toolbarHeight = 36;
+    // Actual toolbar width (~540px) — clamp within page bounds and wrap cleanly if page is narrower
+    const effectiveToolbarWidth = Math.min(540, Math.max(260, pageWidth - 16));
+    const toolbarHeight = 40;
 
-    // Horizontally center over text element, clamped securely inside [10, pageWidth - toolbarWidth - 10]
-    const idealLeft = itemLeft + (itemWidth / 2) - (toolbarWidth / 2);
-    const clampedLeft = Math.max(10, Math.min(pageWidth - toolbarWidth - 10, idealLeft));
+    // Horizontally center over text element, clamped securely inside [8, pageWidth - effectiveToolbarWidth - 8]
+    const idealLeft = itemLeft + (itemWidth / 2) - (effectiveToolbarWidth / 2);
+    const clampedLeft = Math.max(8, Math.min(Math.max(8, pageWidth - effectiveToolbarWidth - 8), idealLeft));
 
     // Vertically: if enough room above, place above; otherwise place below
     const hasSpaceAbove = itemTop >= (toolbarHeight + 12);
@@ -921,8 +921,9 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
           position: 'absolute',
           left: `${clampedLeft}px`,
           top: `${clampedTop}px`,
+          maxWidth: `${Math.max(260, pageWidth - 16)}px`,
         }}
-        className="pointer-events-auto flex items-center gap-1 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-lg px-2 py-1 shadow-2xl text-[11px] font-sans z-50 select-none animate-fade-in w-max flex-nowrap shrink-0"
+        className="pointer-events-auto flex flex-wrap items-center gap-1 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl px-2 py-1 shadow-2xl text-[11px] font-sans z-50 select-none animate-fade-in w-max"
       >
         {/* Drag / Move Handle */}
         <div
@@ -1519,6 +1520,27 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
                       onFocus={(e) => e.target.select()}
                       onChange={(e) => updateDraft({ text: e.target.value })}
                       onKeyDown={(e) => {
+                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          e.currentTarget.select();
+                          return;
+                        }
+                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+                          e.preventDefault();
+                          updateDraft({ isBold: !textEditDraft?.isBold });
+                          return;
+                        }
+                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
+                          e.preventDefault();
+                          updateDraft({ isItalic: !textEditDraft?.isItalic });
+                          return;
+                        }
+                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u') {
+                          e.preventDefault();
+                          updateDraft({ isUnderline: !textEditDraft?.isUnderline });
+                          return;
+                        }
                         if (e.key === 'Enter') {
                           if (e.ctrlKey || e.metaKey) {
                             e.preventDefault();
@@ -1546,8 +1568,10 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
                         minWidth: '60px',
                         whiteSpace: lines.length > 1 ? 'pre-wrap' : 'pre',
                         wordBreak: 'break-word',
+                        userSelect: 'text',
+                        WebkitUserSelect: 'text',
                       }}
-                      className="bg-transparent border-none outline-none p-1 resize-none overflow-hidden"
+                      className="bg-transparent border-none outline-none p-1 resize-none overflow-hidden select-text"
                       rows={Math.max(1, lines.length)}
                     />
                   ) : (
@@ -2064,10 +2088,10 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
                 {(isEditing || isModified || currentItem.isDeleted) && (
                   <div 
                     style={{
-                      left: `${item.domX * zoom - 1}px`,
-                      top: `${item.domY * zoom - 1}px`,
-                      width: `${item.width * zoom + 2}px`,
-                      height: `${item.height * zoom + 2}px`,
+                      left: `${(item.domX - 2) * zoom}px`,
+                      top: `${(item.domY - 1) * zoom}px`,
+                      width: `${(item.width + 6) * zoom}px`,
+                      height: `${Math.max(item.height, item.fontSize * 1.18) * zoom + 2}px`,
                       backgroundColor: bgMaskColor,
                     }}
                     className="absolute pointer-events-none z-10 rounded-[1px]" 
@@ -2082,11 +2106,17 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
                     style={{
                       left: `${itemLeft}px`,
                       top: `${itemTop}px`,
-                      width: isEditing ? 'auto' : currentItem.width ? `${currentItem.width * zoom}px` : `${itemWidth}px`,
+                      width: (currentItem.align && currentItem.align !== 'left')
+                        ? `${Math.max(currentItem.width || item.width, 20) * zoom}px`
+                        : isEditing || isModified
+                          ? 'max-content'
+                          : currentItem.width
+                            ? `${currentItem.width * zoom}px`
+                            : `${itemWidth}px`,
                       minWidth: `${itemWidth}px`,
                       zIndex: isEditing ? 60 : isSelected ? 50 : isModified ? 40 : 30,
-                      display: 'flex',
-                      alignItems: 'center',
+                      lineHeight: 1.2,
+                      overflow: 'visible',
                     }}
                     className={`absolute transition-all group/text cursor-pointer ${
                       isEditing
@@ -2120,6 +2150,27 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
                           updateDraft({ text: e.target.value });
                         }}
                         onKeyDown={(e) => {
+                          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            e.currentTarget.select();
+                            return;
+                          }
+                          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+                            e.preventDefault();
+                            updateDraft({ isBold: !textEditDraft?.isBold });
+                            return;
+                          }
+                          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
+                            e.preventDefault();
+                            updateDraft({ isItalic: !textEditDraft?.isItalic });
+                            return;
+                          }
+                          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u') {
+                            e.preventDefault();
+                            updateDraft({ isUnderline: !textEditDraft?.isUnderline });
+                            return;
+                          }
                           if (e.key === 'Enter') {
                             if (e.ctrlKey || e.metaKey) {
                               e.preventDefault();
@@ -2146,12 +2197,24 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
                           backgroundColor: 'transparent',
                           caretColor: currentItem.color || '#000000',
                           lineHeight: 1.25,
-                          width: '100%',
-                          minWidth: `${Math.max(60, itemWidth)}px`,
-                          whiteSpace: lines.length > 1 ? 'pre-wrap' : 'pre',
+                          padding: '0 0 4px 0',
+                          margin: 0,
+                          width: `${Math.max(
+                            itemWidth + 16,
+                            Math.max(...(textEditDraft?.text ?? currentItem.text ?? '').split('\n').map((l) => l.length), 4) *
+                              itemFontSize *
+                              0.64 +
+                              20
+                          )}px`,
+                          minWidth: `${Math.max(80, itemWidth)}px`,
+                          whiteSpace: 'pre-wrap',
                           wordBreak: 'break-word',
+                          verticalAlign: 'top',
+                          overflow: 'hidden',
+                          userSelect: 'text',
+                          WebkitUserSelect: 'text',
                         }}
-                        className="border-none outline-none p-0.5 resize-none overflow-hidden"
+                        className="border-none outline-none resize-none block select-text"
                         rows={Math.max(1, lines.length)}
                       />
                     ) : isModified ? (
@@ -2164,8 +2227,9 @@ export const PageView: React.FC<PageViewProps> = ({ pageNumber }) => {
                           textDecoration: currentItem.isUnderline ? 'underline' : 'none',
                           textAlign: currentItem.align || 'left',
                           color: currentItem.color || '#000000',
-                          lineHeight: 1.25,
-                          display: 'inline-block',
+                          lineHeight: 1.2,
+                          display: 'block',
+                          overflow: 'visible',
                           whiteSpace: lines.length > 1 ? 'pre-wrap' : 'pre',
                           wordBreak: 'break-word',
                         }}

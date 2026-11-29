@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePDFStore } from '../../store/pdfStore';
+import { useToastStore } from '../../store/toastStore';
 import { PageThumbnail } from '../PageThumbnail';
 import { PagePreviewLightbox } from '../PagePreviewLightbox';
 import { ModalDocumentDropzone } from './ModalDocumentDropzone';
@@ -20,10 +21,32 @@ export const OrganizeModal: React.FC = () => {
   } = usePDFStore();
 
   const [previewPageNumber, setPreviewPageNumber] = useState<number | null>(null);
+  const [selectedPageIndices, setSelectedPageIndices] = useState<number[]>([]);
 
   if (activeModal !== 'organize') return null;
 
   const activePages = pageDimensions.filter(p => !deletedPages.includes(p.pageNumber - 1));
+  const activeIndices = activePages.map(p => p.pageNumber - 1);
+  const validSelected = selectedPageIndices.filter(idx => activeIndices.includes(idx));
+
+  const toggleSelect = (pageIdx: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedPageIndices(prev =>
+      prev.includes(pageIdx) ? prev.filter(id => id !== pageIdx) : [...prev, pageIdx]
+    );
+  };
+
+  const handleBulkDelete = () => {
+    if (validSelected.length === 0) return;
+    if (validSelected.length >= activePages.length) {
+      useToastStore.getState().showToast('At least 1 page must remain in the document.', 'warning');
+      return;
+    }
+    const count = validSelected.length;
+    validSelected.forEach(idx => deletePage(idx));
+    setSelectedPageIndices([]);
+    useToastStore.getState().showToast(`Deleted ${count} page${count > 1 ? 's' : ''}`, 'info');
+  };
 
   return (
     <>
@@ -69,8 +92,25 @@ export const OrganizeModal: React.FC = () => {
                 return (
                   <div
                     key={page.pageNumber}
-                    className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 flex flex-col items-center group relative hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md transition-all"
+                    className={`bg-white dark:bg-zinc-900 border rounded-xl p-3 flex flex-col items-center group relative hover:shadow-md transition-all ${
+                      validSelected.includes(pageIdx)
+                        ? 'border-[#D94E28] ring-2 ring-[#D94E28]/30'
+                        : 'border-zinc-200 dark:border-zinc-800 hover:border-blue-400 dark:hover:border-blue-500'
+                    }`}
                   >
+                    {/* Multi-Select Checkbox */}
+                    <button
+                      type="button"
+                      onClick={(e) => toggleSelect(pageIdx, e)}
+                      className={`absolute top-4 left-4 z-20 w-5 h-5 rounded-md border flex items-center justify-center transition-all cursor-pointer ${
+                        validSelected.includes(pageIdx)
+                          ? 'bg-[#D94E28] border-[#D94E28] text-white opacity-100'
+                          : 'bg-white/95 dark:bg-zinc-900/95 border-zinc-300 dark:border-zinc-600 text-transparent opacity-0 group-hover:opacity-100'
+                      }`}
+                      title="Select page for bulk delete"
+                    >
+                      <Check className="w-3 h-3" />
+                    </button>
                     {/* Rendered PDF Page Thumbnail with Quick Preview Hover Overlay */}
                     <div 
                       onClick={() => setPreviewPageNumber(page.pageNumber)}
@@ -140,7 +180,7 @@ export const OrganizeModal: React.FC = () => {
                             if (activePages.length > 1) {
                               deletePage(pageIdx);
                             } else {
-                              alert('Cannot delete the only remaining page in the document.');
+                              useToastStore.getState().showToast('Cannot delete the only remaining page.', 'warning');
                             }
                           }}
                           className="p-1.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/80 dark:hover:text-red-400 transition-colors"
@@ -158,10 +198,31 @@ export const OrganizeModal: React.FC = () => {
           </div>
 
           {/* Modal Footer */}
-          <div className="h-14 px-5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-950/80 flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500">
-              {activePages.length} active page{activePages.length === 1 ? '' : 's'}
-            </span>
+          <div className="h-14 px-5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-950/80 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-medium text-zinc-500">
+                {activePages.length} active page{activePages.length === 1 ? '' : 's'}
+              </span>
+              {validSelected.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPageIndices([])}
+                    className="text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                  >
+                    Clear ({validSelected.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleBulkDelete}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete Selected ({validSelected.length})</span>
+                  </button>
+                </div>
+              )}
+            </div>
             <button
               onClick={() => setActiveModal(null)}
               className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition-all"

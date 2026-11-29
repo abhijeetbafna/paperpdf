@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { usePDFStore } from '../../store/pdfStore';
 import { convertPdfToImages, type RenderedPageImage } from '../../core/converterEngine';
+import { exportModifiedPDF, loadPDFDocument } from '../../core/pdfEngine';
 import { ModalDocumentDropzone } from './ModalDocumentDropzone';
 import { 
   X, 
@@ -16,8 +17,13 @@ export const PdfToImagesModal: React.FC = () => {
   const { 
     activeModal, 
     setActiveModal, 
+    documentBytes,
     pdfDocProxy, 
     pageDimensions, 
+    textModifications,
+    annotations,
+    pageRotations,
+    deletedPages,
     fileName 
   } = usePDFStore();
 
@@ -36,7 +42,10 @@ export const PdfToImagesModal: React.FC = () => {
 
   if (activeModal !== 'pdfToImages') return null;
 
-  const totalPages = pageDimensions.length || (pdfDocProxy?.numPages ?? 1);
+  const activePageCount = pageDimensions.filter(
+    (p) => !deletedPages.includes(p.pageNumber - 1)
+  ).length;
+  const totalPages = activePageCount || (pdfDocProxy?.numPages ?? 1);
 
   const parsePageRange = (rangeStr: string, maxPages: number): number[] => {
     if (!rangeStr.trim()) {
@@ -67,11 +76,11 @@ export const PdfToImagesModal: React.FC = () => {
   };
 
   const handleStartConversion = async () => {
-    if (!pdfDocProxy) return;
+    if (!pdfDocProxy || !documentBytes) return;
 
     setIsProcessing(true);
     setProgress(0);
-    setCurrentStepText('Initializing rendering engine...');
+    setCurrentStepText('Applying edits & page changes...');
     setRenderedImages([]);
 
     const targetPages = pageScope === 'all'
@@ -79,8 +88,18 @@ export const PdfToImagesModal: React.FC = () => {
       : parsePageRange(customRange, totalPages);
 
     try {
+      // Build the edited PDF (excluding deleted pages, including all text edits/annotations/rotations)
+      const modifiedBytes = await exportModifiedPDF(
+        documentBytes,
+        textModifications,
+        annotations,
+        pageRotations,
+        deletedPages
+      );
+      const { pdfDoc: editedPdfDoc } = await loadPDFDocument(modifiedBytes);
+
       const result = await convertPdfToImages(
-        pdfDocProxy,
+        editedPdfDoc,
         {
           dpi,
           format,

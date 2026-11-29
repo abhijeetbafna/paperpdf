@@ -26,6 +26,7 @@ import { PdfToPptModal } from './components/Modals/PdfToPptModal';
 import { BarcodeModal } from './components/Modals/BarcodeModal';
 import { BatchProcessingModal } from './components/Modals/BatchProcessingModal';
 import { TtsReaderModal } from './components/Modals/TtsReaderModal';
+import { ExportModal } from './components/Modals/ExportModal';
 
 export const App: React.FC = () => {
   const { documentBytes, activeModal, isLoading, loadingMessage } = usePDFStore();
@@ -55,7 +56,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Studio Area */}
-      <div className="flex flex-1 h-[calc(100vh-3rem)] overflow-hidden relative">
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
         {documentBytes ? (
           <>
             <ToolRail />
@@ -94,6 +95,7 @@ export const App: React.FC = () => {
       {activeModal === 'barcodeGenerator' && <BarcodeModal />}
       {activeModal === 'batchStudio' && <BatchProcessingModal />}
       {activeModal === 'ttsReader' && <TtsReaderModal />}
+      {activeModal === 'export' && <ExportModal />}
 
       {/* Loading Overlay */}
       {isLoading && (

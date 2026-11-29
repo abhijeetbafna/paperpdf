@@ -15,7 +15,7 @@ export const Workspace: React.FC = () => {
     redo,
     deleteTextItem,
     deleteAnnotation,
-    exportPDF
+    setActiveModal,
   } = usePDFStore();
 
   const mainContainerRef = useRef<HTMLElement>(null);
@@ -108,8 +108,18 @@ export const Workspace: React.FC = () => {
   // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // If user is currently typing in an input or textarea, don't trigger global shortcuts
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) {
+      const targetTag = (e.target as HTMLElement)?.tagName;
+      const isTyping = targetTag === 'INPUT' || targetTag === 'TEXTAREA';
+
+      // Allow Ctrl/Cmd+S export preview even while typing in an input/textarea
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        setActiveModal('export');
+        return;
+      }
+
+      // Skip single-key tool shortcuts & native text undo/backspace while typing
+      if (isTyping) {
         return;
       }
 
@@ -124,9 +134,6 @@ export const Workspace: React.FC = () => {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         redo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        exportPDF();
       } else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey) {
         setActiveTool('select');
       } else if (e.key.toLowerCase() === 'e') {
@@ -152,15 +159,15 @@ export const Workspace: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedTextItemId, selectedAnnotationId, undo, redo, exportPDF, setActiveTool, deleteTextItem, deleteAnnotation]);
+  }, [selectedTextItemId, selectedAnnotationId, undo, redo, setActiveModal, setActiveTool, deleteTextItem, deleteAnnotation]);
 
   return (
     <main 
       ref={mainContainerRef}
-      className="flex-1 bg-[var(--surface-canvas)] bg-grid-pattern-light dark:bg-grid-pattern overflow-y-auto overflow-x-auto relative flex flex-col items-center pt-6 pb-24 px-4 transition-colors"
+      className="flex-1 min-w-0 h-full bg-[var(--surface-canvas)] bg-grid-pattern-light dark:bg-grid-pattern overflow-y-auto overflow-x-auto relative transition-colors"
     >
       {/* Pages Container */}
-      <div className="flex flex-col items-center w-full max-w-full">
+      <div className="flex flex-col items-center w-full min-h-full pt-6 pb-24 px-4">
         {activePages.map((page) => (
           <PageView key={page.pageNumber} pageNumber={page.pageNumber} />
         ))}

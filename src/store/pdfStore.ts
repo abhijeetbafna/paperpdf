@@ -33,6 +33,7 @@ export type ActiveModalType =
   | 'barcodeGenerator' 
   | 'batchStudio' 
   | 'ttsReader' 
+  | 'export'
   | null;
 
 interface PDFState {
