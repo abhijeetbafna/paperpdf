@@ -20,6 +20,25 @@ export interface PageDimension {
   originalWidth: number;
   originalHeight: number;
   rotation: number;
+  cropBox?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+}
+
+export interface OriginalTextLineGeometry {
+  text: string;
+  pdfX: number;
+  pdfY: number;
+  pdfEndX?: number;
+  pdfEndY?: number;
+  domX: number;
+  domY: number;
+  width: number;
+  height: number;
+  fontSize: number;
 }
 
 export interface ExtractedTextItem {
@@ -38,6 +57,7 @@ export interface ExtractedTextItem {
   width: number;
   height: number;
   fontSize: number;
+  lineHeight?: number;
   fontFamily: string;
   fontName?: string;
   color: string; // #rrggbb hex
@@ -48,6 +68,7 @@ export interface ExtractedTextItem {
   align?: 'left' | 'center' | 'right';
   isModified?: boolean;
   isDeleted?: boolean;
+  originalLines?: OriginalTextLineGeometry[];
 }
 
 export interface TextAnnotation {
@@ -143,6 +164,9 @@ export interface ImageAnnotation {
   opacity: number; // 0.1 to 1.0
   rotation: number; // 0 to 360 deg
   aspectRatioLocked?: boolean;
+  naturalWidth?: number;
+  naturalHeight?: number;
+  zIndex?: number;
 }
 
 export interface FormFieldAnnotation {
@@ -181,18 +205,4 @@ export interface HistoryState {
   annotations: AnnotationItem[];
   pageRotations: Record<number, number>;
   deletedPages: number[];
-}
-
-export interface PageNumberConfig {
-  enabled: boolean;
-  format: 'Page {n} of {total}' | '{n} / {total}' | '{n}';
-  position: 'bottom-center' | 'bottom-right' | 'top-right' | 'bottom-left';
-  fontSize: number;
-  color: string;
-}
-
-export interface CompressionSettings {
-  level: 'low' | 'medium' | 'extreme';
-  imageQuality: number; // 0.1 to 1.0
-  compressStreams: boolean;
 }

@@ -1,6 +1,7 @@
 import { createWorker } from 'tesseract.js';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import type { ExtractedTextItem } from '../types/pdf';
+import { sanitizeToWinAnsi } from './pdfCoords';
 
 export interface OcrWord {
   text: string;
@@ -216,7 +217,7 @@ export async function injectSearchableOcrTextLayer(
       const fontSize = Math.max(4, Math.min(36, wHeight));
 
       // Draw transparent text overlay (opacity 0 or near-zero invisible selectable text)
-      page.drawText(word.text, {
+      page.drawText(sanitizeToWinAnsi(word.text), {
         x: pdfX,
         y: pdfY,
         size: fontSize,

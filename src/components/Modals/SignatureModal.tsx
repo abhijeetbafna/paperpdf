@@ -19,6 +19,14 @@ export const SignatureModal: React.FC = () => {
   // Upload State
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [setActiveModal]);
+
   // Clear Canvas
   const clearCanvas = () => {
     const canvas = canvasRef.current;
@@ -138,30 +146,35 @@ export const SignatureModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col transition-colors">
+    <div className="fixed inset-0 z-50 bg-[#150f23]/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="signature-modal-title"
+        className="bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] w-full max-w-md shadow-2xl overflow-hidden flex flex-col transition-colors"
+      >
         {/* Modal Header */}
-        <div className="h-12 px-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-zinc-50 dark:bg-zinc-950/60">
-          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            <PenTool className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+        <div className="h-12 px-4 border-b border-[var(--border-hairline)] flex items-center justify-between bg-[var(--surface-canvas)]">
+          <div id="signature-modal-title" className="flex items-center gap-2 font-display text-sm font-bold text-[var(--text-primary)]">
+            <PenTool className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e]" />
             <span>Create Digital Signature</span>
           </div>
           <button
             onClick={() => setActiveModal(null)}
-            className="p-1 rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+            className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 pt-2">
+        <div className="flex border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 pt-2">
           <button
             onClick={() => setTab('draw')}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
               tab === 'draw'
-                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                ? 'border-[#6a5fc1] text-[#422082] dark:text-[#c2ef4e] dark:border-[#c2ef4e]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <PenTool className="w-3.5 h-3.5" />
@@ -169,10 +182,10 @@ export const SignatureModal: React.FC = () => {
           </button>
           <button
             onClick={() => setTab('type')}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
               tab === 'type'
-                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                ? 'border-[#6a5fc1] text-[#422082] dark:text-[#c2ef4e] dark:border-[#c2ef4e]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Type className="w-3.5 h-3.5" />
@@ -180,10 +193,10 @@ export const SignatureModal: React.FC = () => {
           </button>
           <button
             onClick={() => setTab('upload')}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
               tab === 'upload'
-                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                ? 'border-[#6a5fc1] text-[#422082] dark:text-[#c2ef4e] dark:border-[#c2ef4e]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
@@ -195,7 +208,7 @@ export const SignatureModal: React.FC = () => {
         <div className="p-4 space-y-4">
           {tab === 'draw' && (
             <div className="space-y-2">
-              <div className="relative border border-zinc-300 dark:border-zinc-700 rounded-lg overflow-hidden bg-white">
+              <div className="relative border border-[var(--border-strong)] rounded-[8px] overflow-hidden bg-white">
                 <canvas
                   ref={canvasRef}
                   width={380}
@@ -209,13 +222,13 @@ export const SignatureModal: React.FC = () => {
                   onTouchEnd={stopDrawing}
                   className="cursor-crosshair w-full block"
                 />
-                <div className="absolute bottom-2 left-4 right-4 border-b border-zinc-200 pointer-events-none" />
+                <div className="absolute bottom-2 left-4 right-4 border-b border-[#e5e7eb] pointer-events-none" />
               </div>
               <div className="flex justify-between items-center text-xs">
-                <span className="text-zinc-500">Sign with mouse or stylus</span>
+                <span className="text-[var(--text-muted)]">Sign with mouse or stylus</span>
                 <button
                   onClick={clearCanvas}
-                  className="flex items-center gap-1 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:underline"
+                  className="flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" /> Clear
                 </button>
@@ -226,7 +239,7 @@ export const SignatureModal: React.FC = () => {
           {tab === 'type' && (
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
+                <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
                   Your Full Name
                 </label>
                 <input
@@ -234,13 +247,13 @@ export const SignatureModal: React.FC = () => {
                   placeholder="e.g. Jonathan Vance"
                   value={typedName}
                   onChange={(e) => setTypedName(e.target.value)}
-                  className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--surface-canvas)] border border-[var(--border-strong)] rounded-[6px] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#6a5fc1] focus:ring-2 focus:ring-[#9dc1f5]/50"
                 />
               </div>
 
               {typedName && (
                 <div className="space-y-2">
-                  <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
                     Select Style
                   </span>
                   <div className="space-y-2">
@@ -253,8 +266,8 @@ export const SignatureModal: React.FC = () => {
                         key={item.id}
                         onClick={() => setSelectedFont(item.id as any)}
                         style={{ font: item.font }}
-                        className={`p-3 rounded-lg border bg-white text-zinc-900 cursor-pointer transition-all ${
-                          selectedFont === item.id ? 'ring-2 ring-blue-500 border-blue-500' : 'border-zinc-300'
+                        className={`p-3 rounded-[8px] border bg-white text-[#1f1633] cursor-pointer transition-all ${
+                          selectedFont === item.id ? 'ring-2 ring-[#6a5fc1] border-[#6a5fc1]' : 'border-[#cfcfdb]'
                         }`}
                       >
                         {typedName}
@@ -268,24 +281,24 @@ export const SignatureModal: React.FC = () => {
 
           {tab === 'upload' && (
             <div>
-              <label className="border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 bg-zinc-50 dark:bg-zinc-950/50 rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer transition-colors">
+              <label className="border-2 border-dashed border-[var(--border-strong)] hover:border-[#6a5fc1] dark:hover:border-[#c2ef4e] bg-[var(--surface-canvas)] rounded-[8px] p-6 flex flex-col items-center justify-center cursor-pointer transition-colors">
                 <input
                   type="file"
                   accept="image/png, image/jpeg"
                   onChange={handleImageUpload}
                   className="hidden"
                 />
-                <Upload className="w-8 h-8 text-zinc-400 mb-2" />
-                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                <Upload className="w-8 h-8 text-[var(--text-muted)] mb-2" />
+                <span className="text-xs font-medium text-[var(--text-primary)]">
                   Select signature PNG or JPG
                 </span>
-                <span className="text-[10px] text-zinc-500 mt-0.5">
+                <span className="text-[10px] text-[var(--text-muted)] mt-0.5">
                   Transparent PNG recommended
                 </span>
               </label>
 
               {uploadedImage && (
-                <div className="mt-3 p-2 bg-white border border-zinc-300 rounded-lg flex items-center justify-center h-24">
+                <div className="mt-3 p-2 bg-white border border-[var(--border-strong)] rounded-[8px] flex items-center justify-center h-24">
                   <img
                     src={uploadedImage}
                     alt="Preview"
@@ -298,16 +311,16 @@ export const SignatureModal: React.FC = () => {
         </div>
 
         {/* Modal Footer */}
-        <div className="h-14 px-4 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/80 flex items-center justify-end gap-2">
+        <div className="h-14 px-4 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)] flex items-center justify-end gap-2">
           <button
             onClick={() => setActiveModal(null)}
-            className="px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-200"
+            className="px-3 py-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] text-xs font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             onClick={handleApplySignature}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-all"
+            className="btn-cap flex items-center gap-1.5 px-4 py-1.5 rounded-[8px] bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] text-xs uppercase shadow-sm transition-all cursor-pointer"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Place Signature</span>

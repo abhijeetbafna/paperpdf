@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { usePDFStore } from '../../store/pdfStore';
 import { convertPdfToDocx, convertDocxToPdf, type PdfToDocxOptions, type DocxToPdfOptions } from '../../core/wordEngine';
 import { ModalDocumentDropzone } from './ModalDocumentDropzone';
@@ -41,6 +41,15 @@ export const WordConverterModal: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeModal !== 'wordConverter') return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeModal, setActiveModal]);
 
   if (activeModal !== 'wordConverter') return null;
 
@@ -137,41 +146,44 @@ export const WordConverterModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none">
-      <div 
-        className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-xl w-full flex flex-col max-h-[90vh] overflow-hidden text-zinc-900 dark:text-zinc-100"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#150f23]/75 backdrop-blur-sm animate-fade-in select-none">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="word-converter-modal-title"
+        className="bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] shadow-2xl max-w-xl w-full flex flex-col max-h-[90vh] overflow-hidden text-[var(--text-primary)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-[8px] bg-[#6a5fc1]/15 border border-[#6a5fc1]/25 text-[#422082] dark:text-[#c2ef4e] flex items-center justify-center">
               <FileCode className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold tracking-tight">Word (.docx) Converter Studio</h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Seamless two-way PDF $\leftrightarrow$ Microsoft Word document conversion
+              <h3 id="word-converter-modal-title" className="font-display text-base font-bold tracking-tight">Word (.docx) Converter Studio</h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Seamless two-way PDF ↔ Microsoft Word document conversion
               </p>
             </div>
           </div>
           <button
             onClick={() => setActiveModal(null)}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-zinc-200 dark:border-zinc-800 px-6 bg-zinc-50/30 dark:bg-zinc-900/30">
+        <div className="flex border-b border-[var(--border-hairline)] px-6 bg-[var(--surface-canvas)]">
           <button
             type="button"
             onClick={() => { setTab('pdf-to-word'); setErrorMessage(null); setStatusMessage(null); }}
-            className={`py-3 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-all ${
+            className={`py-3 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-all cursor-pointer ${
               tab === 'pdf-to-word'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                ? 'border-[#6a5fc1] text-[#422082] dark:border-[#c2ef4e] dark:text-[#c2ef4e]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -181,10 +193,10 @@ export const WordConverterModal: React.FC = () => {
           <button
             type="button"
             onClick={() => { setTab('word-to-pdf'); setErrorMessage(null); setStatusMessage(null); }}
-            className={`py-3 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-all ${
+            className={`py-3 px-3 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-all cursor-pointer ${
               tab === 'word-to-pdf'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                ? 'border-[#6a5fc1] text-[#422082] dark:border-[#c2ef4e] dark:text-[#c2ef4e]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <FileCode className="w-3.5 h-3.5" />
@@ -203,18 +215,18 @@ export const WordConverterModal: React.FC = () => {
                 />
               ) : (
                 <>
-                  <div className="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 space-y-1 text-xs text-blue-900 dark:text-blue-200">
-                    <div className="font-bold flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <div className="p-4 rounded-[10px] bg-[#6a5fc1]/10 border border-[#6a5fc1]/30 space-y-1 text-xs text-[var(--text-primary)]">
+                    <div className="font-bold flex items-center gap-1.5 text-[#422082] dark:text-[#c2ef4e]">
+                      <Sparkles className="w-4 h-4" />
                       <span>Smart Layout & Heading Recognition</span>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-blue-700 dark:text-blue-300">
+                    <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
                       Extracts document lines into structured Word paragraphs, titles, headings, and bold/italic runs formatted for Microsoft Word and Google Docs.
                     </p>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-2.5">
-                    <div className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                  <div className="p-3.5 rounded-[10px] bg-[var(--surface-canvas)] border border-[var(--border-hairline)] space-y-2.5">
+                    <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       Export Preferences
                     </div>
                     <label className="flex items-center gap-2.5 cursor-pointer text-xs">
@@ -222,7 +234,7 @@ export const WordConverterModal: React.FC = () => {
                         type="checkbox"
                         checked={includeFormatting}
                         onChange={(e) => setIncludeFormatting(e.target.checked)}
-                        className="rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-[var(--border-strong)] accent-[#6a5fc1]"
                       />
                       <span>Preserve typography, bold/italic weights, and font sizing</span>
                     </label>
@@ -231,7 +243,7 @@ export const WordConverterModal: React.FC = () => {
                         type="checkbox"
                         checked={preservePageBreaks}
                         onChange={(e) => setPreservePageBreaks(e.target.checked)}
-                        className="rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-[var(--border-strong)] accent-[#6a5fc1]"
                       />
                       <span>Insert page breaks matching original PDF page boundaries</span>
                     </label>
@@ -246,13 +258,13 @@ export const WordConverterModal: React.FC = () => {
               {/* File Dropzone */}
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 bg-zinc-50/50 dark:bg-zinc-950/40 rounded-xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-colors group"
+                className="border-2 border-dashed border-[var(--border-strong)] hover:border-[#6a5fc1] dark:hover:border-[#c2ef4e] bg-[var(--surface-canvas)] hover:bg-[var(--surface-elevated)] rounded-[10px] p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-colors group"
               >
-                <UploadCloud className="w-8 h-8 text-zinc-400 group-hover:text-blue-500 transition-colors mb-2" />
-                <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                <UploadCloud className="w-8 h-8 text-[var(--text-muted)] group-hover:text-[#6a5fc1] dark:group-hover:text-[#c2ef4e] transition-colors mb-2" />
+                <p className="text-xs font-bold text-[var(--text-primary)]">
                   {docxFile ? docxFile.name : 'Select or drop a Microsoft Word (.docx) file'}
                 </p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                   100% processed locally in-memory
                 </p>
                 <input
@@ -265,15 +277,15 @@ export const WordConverterModal: React.FC = () => {
               </div>
 
               {/* Layout Config */}
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
+              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-[10px] bg-[var(--surface-canvas)] border border-[var(--border-hairline)]">
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
                     Target Page Size
                   </label>
                   <select
                     value={pageSize}
                     onChange={(e) => setPageSize(e.target.value as any)}
-                    className="w-full text-xs font-medium px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full text-xs font-medium px-2.5 py-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] focus:outline-none focus:ring-2 focus:ring-[#9dc1f5]"
                   >
                     <option value="a4">Standard A4</option>
                     <option value="letter">US Letter</option>
@@ -281,13 +293,13 @@ export const WordConverterModal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
                     Body Font Size
                   </label>
                   <select
                     value={fontSize}
                     onChange={(e) => setFontSize(parseInt(e.target.value, 10))}
-                    className="w-full text-xs font-medium px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full text-xs font-medium px-2.5 py-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] focus:outline-none focus:ring-2 focus:ring-[#9dc1f5]"
                   >
                     <option value="10">10 pt (Compact)</option>
                     <option value="11">11 pt (Standard)</option>
@@ -300,14 +312,14 @@ export const WordConverterModal: React.FC = () => {
 
           {/* Feedback Messages */}
           {errorMessage && (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 text-xs font-semibold flex items-center gap-2 animate-fade-in">
+            <div className="p-3 rounded-[8px] bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 animate-fade-in">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {statusMessage && (
-            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-fade-in">
+            <div className="p-3 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-[#c2ef4e] text-xs font-semibold flex items-center gap-2 animate-fade-in">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{statusMessage}</span>
             </div>
@@ -315,15 +327,15 @@ export const WordConverterModal: React.FC = () => {
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
-          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+          <div className="text-[11px] text-[var(--text-muted)]">
             Native .docx & PDF Engine
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              className="px-4 py-2 text-xs font-semibold rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="px-4 py-2 text-xs font-semibold rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -333,7 +345,7 @@ export const WordConverterModal: React.FC = () => {
                 type="button"
                 onClick={handlePdfToWord}
                 disabled={isProcessing}
-                className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-md shadow-blue-500/20 transition-all disabled:opacity-40"
+                className="btn-cap flex items-center gap-1.5 px-4 py-2 bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] rounded-[8px] text-xs uppercase shadow-md transition-all disabled:opacity-40 cursor-pointer"
               >
                 {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 <span>Convert & Download .docx</span>
@@ -346,7 +358,7 @@ export const WordConverterModal: React.FC = () => {
                   type="button"
                   onClick={() => handleWordToPdf('download')}
                   disabled={isProcessing || !docxFile}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-lg text-xs font-bold transition-all disabled:opacity-40"
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-[8px] text-xs font-bold transition-all disabled:opacity-40 cursor-pointer"
                 >
                   <span>Direct Download</span>
                 </button>
@@ -354,9 +366,9 @@ export const WordConverterModal: React.FC = () => {
                   type="button"
                   onClick={() => handleWordToPdf('open')}
                   disabled={isProcessing || !docxFile}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-md shadow-blue-500/20 transition-all disabled:opacity-40"
+                  className="btn-cap flex items-center gap-1.5 px-4 py-2 bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] rounded-[8px] text-xs uppercase shadow-md transition-all disabled:opacity-40 cursor-pointer"
                 >
-                  {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-[#c2ef4e] dark:text-[#422082]" />}
                   <span>Convert & Open in Editor</span>
                 </button>
               </>

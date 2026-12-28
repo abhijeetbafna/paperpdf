@@ -105,6 +105,18 @@ export const TtsReaderModal: React.FC = () => {
     activeSentenceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [speechState.currentSentenceIndex]);
 
+  useEffect(() => {
+    if (activeModal !== 'ttsReader') return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        engineRef.current?.stop();
+        setActiveModal(null);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeModal, setActiveModal]);
+
   if (activeModal !== 'ttsReader') return null;
 
   const handleVoiceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -150,18 +162,23 @@ export const TtsReaderModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden text-zinc-900 dark:text-zinc-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#150f23]/75 backdrop-blur-sm p-4 animate-fade-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tts-reader-modal-title"
+        className="bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden text-[var(--text-primary)]"
+      >
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 dark:bg-blue-500/20 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
+            <div className="w-10 h-10 rounded-[8px] bg-[#6a5fc1]/15 border border-[#6a5fc1]/25 flex items-center justify-center text-[#422082] dark:text-[#c2ef4e]">
               <Volume2 className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold">Natural Voice Document Reader (TTS)</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">High-fidelity text-to-speech with live karaoke word-tracking</p>
+              <h2 id="tts-reader-modal-title" className="font-display text-base font-bold">Natural Voice Document Reader (TTS)</h2>
+              <p className="text-xs text-[var(--text-muted)]">High-fidelity text-to-speech with live karaoke word-tracking</p>
             </div>
           </div>
           <button
@@ -169,7 +186,7 @@ export const TtsReaderModal: React.FC = () => {
               engineRef.current?.stop();
               setActiveModal(null);
             }}
-            className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors text-zinc-500"
+            className="p-2 hover:bg-[var(--surface-elevated)] rounded-[8px] transition-colors text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -190,23 +207,23 @@ export const TtsReaderModal: React.FC = () => {
           <div className="md:col-span-5 space-y-4">
             
             {/* Scope Toggle */}
-            <div className="flex p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl gap-1">
+            <div className="flex p-1 bg-[var(--surface-elevated)] border border-[var(--border-hairline)] rounded-[10px] gap-1">
               <button
                 onClick={() => setReadScope('current')}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`flex-1 py-1.5 rounded-[8px] text-xs font-semibold transition-all cursor-pointer ${
                   readScope === 'current'
-                    ? 'bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 shadow-sm'
-                    : 'text-zinc-600 dark:text-zinc-400'
+                    ? 'bg-[#150f23] dark:bg-[#6a5fc1] text-white shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Current Page ({currentPage || 1})
               </button>
               <button
                 onClick={() => setReadScope('all')}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`flex-1 py-1.5 rounded-[8px] text-xs font-semibold transition-all cursor-pointer ${
                   readScope === 'all'
-                    ? 'bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 shadow-sm'
-                    : 'text-zinc-600 dark:text-zinc-400'
+                    ? 'bg-[#150f23] dark:bg-[#6a5fc1] text-white shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Entire Document ({pageDimensions?.length || 1} pgs)
@@ -215,13 +232,13 @@ export const TtsReaderModal: React.FC = () => {
 
             {/* Voice Selection */}
             <div>
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
+              <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
                 Synthesizer Voice
               </label>
               <select
                 value={selectedVoiceName}
                 onChange={handleVoiceChange}
-                className="w-full px-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"
+                className="w-full px-3 py-2 text-xs rounded-[8px] bg-[var(--surface-canvas)] border border-[var(--border-strong)]"
               >
                 {voices.map((v, i) => (
                   <option key={`${v.name}-${i}`} value={v.name}>
@@ -232,13 +249,13 @@ export const TtsReaderModal: React.FC = () => {
             </div>
 
             {/* Sliders: Speed & Pitch */}
-            <div className="p-4 bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-4">
+            <div className="p-4 bg-[var(--surface-canvas)] border border-[var(--border-hairline)] rounded-[10px] space-y-4">
               <div>
                 <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-                    <Gauge className="w-3.5 h-3.5 text-blue-500" /> Reading Speed
+                  <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                    <Gauge className="w-3.5 h-3.5 text-[#6a5fc1] dark:text-[#c2ef4e]" /> Reading Speed
                   </span>
-                  <span className="text-blue-600 dark:text-blue-400 font-mono">{speed.toFixed(2)}x</span>
+                  <span className="text-[#422082] dark:text-[#c2ef4e] font-mono">{speed.toFixed(2)}x</span>
                 </div>
                 <input
                   type="range"
@@ -247,16 +264,16 @@ export const TtsReaderModal: React.FC = () => {
                   step="0.1"
                   value={speed}
                   onChange={(e) => handleSpeedChange(Number(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-[#6a5fc1] dark:accent-[#c2ef4e]"
                 />
               </div>
 
               <div>
                 <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-                    <Sliders className="w-3.5 h-3.5 text-purple-500" /> Pitch / Tone
+                  <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                    <Sliders className="w-3.5 h-3.5 text-[#fa7faa]" /> Pitch / Tone
                   </span>
-                  <span className="text-purple-600 dark:text-purple-400 font-mono">{pitch.toFixed(2)}</span>
+                  <span className="text-[#422082] dark:text-[#fa7faa] font-mono">{pitch.toFixed(2)}</span>
                 </div>
                 <input
                   type="range"
@@ -265,17 +282,17 @@ export const TtsReaderModal: React.FC = () => {
                   step="0.1"
                   value={pitch}
                   onChange={(e) => handlePitchChange(Number(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-[#6a5fc1] dark:accent-[#c2ef4e]"
                 />
               </div>
             </div>
 
             {/* Transport Controls */}
-            <div className="p-4 bg-zinc-100 dark:bg-zinc-800/80 rounded-2xl flex items-center justify-center gap-4">
+            <div className="p-4 bg-[var(--surface-canvas)] border border-[var(--border-hairline)] rounded-[12px] flex items-center justify-center gap-4">
               <button
                 onClick={handlePrev}
                 disabled={speechState.currentSentenceIndex === 0}
-                className="p-2.5 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 text-zinc-700 dark:text-zinc-300 transition-colors"
+                className="p-2.5 rounded-full hover:bg-[var(--surface-elevated)] disabled:opacity-30 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 title="Previous Sentence"
               >
                 <SkipBack className="w-5 h-5" />
@@ -284,7 +301,7 @@ export const TtsReaderModal: React.FC = () => {
               <button
                 onClick={handlePlayPause}
                 disabled={isExtracting || speechState.sentences.length === 0}
-                className="w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-lg shadow-blue-500/25 transition-transform hover:scale-105 active:scale-95"
+                className="w-14 h-14 rounded-full bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 title={speechState.isPlaying && !speechState.isPaused ? 'Pause' : 'Play'}
               >
                 {speechState.isPlaying && !speechState.isPaused ? (
@@ -297,7 +314,7 @@ export const TtsReaderModal: React.FC = () => {
               <button
                 onClick={handleNext}
                 disabled={speechState.currentSentenceIndex >= speechState.sentences.length - 1}
-                className="p-2.5 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 text-zinc-700 dark:text-zinc-300 transition-colors"
+                className="p-2.5 rounded-full hover:bg-[var(--surface-elevated)] disabled:opacity-30 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 title="Next Sentence"
               >
                 <SkipForward className="w-5 h-5" />
@@ -306,7 +323,7 @@ export const TtsReaderModal: React.FC = () => {
               <button
                 onClick={handleStop}
                 disabled={!speechState.isPlaying}
-                className="p-2.5 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 text-rose-500 transition-colors"
+                className="p-2.5 rounded-full hover:bg-rose-500/15 disabled:opacity-30 text-rose-500 transition-colors cursor-pointer"
                 title="Stop Audio"
               >
                 <Square className="w-5 h-5" />
@@ -315,8 +332,8 @@ export const TtsReaderModal: React.FC = () => {
           </div>
 
           {/* Interactive Text Display Column */}
-          <div className="md:col-span-7 flex flex-col bg-zinc-50 dark:bg-zinc-950 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4 overflow-hidden">
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-500">
+          <div className="md:col-span-7 flex flex-col bg-[var(--surface-canvas)] rounded-[12px] border border-[var(--border-hairline)] p-4 overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)] text-xs font-semibold text-[var(--text-muted)]">
               <span className="flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" /> Synchronized Sentence Stream
               </span>
@@ -332,11 +349,11 @@ export const TtsReaderModal: React.FC = () => {
             <div className="flex-1 overflow-y-auto py-4 px-2 space-y-3 max-h-[380px]">
               {isExtracting ? (
                 <div className="flex flex-col items-center justify-center h-48 space-y-3">
-                  <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-xs text-zinc-400">Extracting document speech text...</span>
+                  <div className="w-6 h-6 border-2 border-[#6a5fc1] border-t-transparent rounded-full animate-spin" />
+                  <span className="text-xs text-[var(--text-muted)]">Extracting document speech text...</span>
                 </div>
               ) : speechState.sentences.length === 0 ? (
-                <div className="text-center text-xs text-zinc-400 py-16">
+                <div className="text-center text-xs text-[var(--text-muted)] py-16">
                   No readable text extracted from this page.
                 </div>
               ) : (
@@ -347,10 +364,10 @@ export const TtsReaderModal: React.FC = () => {
                       key={idx}
                       ref={isActive ? activeSentenceRef : null}
                       onClick={() => handleSentenceClick(idx)}
-                      className={`p-2.5 rounded-xl text-xs sm:text-sm leading-relaxed cursor-pointer transition-all ${
+                      className={`p-2.5 rounded-[10px] text-xs sm:text-sm leading-relaxed cursor-pointer transition-all ${
                         isActive
-                          ? 'bg-blue-500/15 border border-blue-500/30 text-blue-900 dark:text-blue-100 font-medium shadow-sm'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50'
+                          ? 'bg-[#6a5fc1]/15 border border-[#6a5fc1]/40 text-[var(--text-primary)] font-medium shadow-sm'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]'
                       }`}
                     >
                       {sentence}

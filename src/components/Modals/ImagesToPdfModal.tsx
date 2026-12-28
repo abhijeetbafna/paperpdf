@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { usePDFStore } from '../../store/pdfStore';
 import { convertImagesToPdf, type ImageToPdfItem, type ImageToPdfOptions } from '../../core/converterEngine';
 import { 
@@ -24,6 +24,15 @@ export const ImagesToPdfModal: React.FC = () => {
   const [margin, setMargin] = useState<number>(15); // pt
   const [isConverting, setIsConverting] = useState(false);
   const [successStatus, setSuccessStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeModal !== 'imagesToPdf') return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeModal, setActiveModal]);
 
   if (activeModal !== 'imagesToPdf') return null;
 
@@ -111,27 +120,30 @@ export const ImagesToPdfModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none">
-      <div 
-        className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-3xl w-full flex flex-col max-h-[92vh] overflow-hidden text-zinc-900 dark:text-zinc-100"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#150f23]/75 backdrop-blur-sm animate-fade-in select-none">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="images-to-pdf-modal-title"
+        className="bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] shadow-2xl max-w-3xl w-full flex flex-col max-h-[92vh] overflow-hidden text-[var(--text-primary)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-600/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-[8px] bg-[#6a5fc1]/15 border border-[#6a5fc1]/25 text-[#422082] dark:text-[#c2ef4e] flex items-center justify-center">
               <FileText className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold tracking-tight">Convert Images to PDF</h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <h3 id="images-to-pdf-modal-title" className="font-display text-base font-bold tracking-tight">Convert Images to PDF</h3>
+              <p className="text-xs text-[var(--text-muted)]">
                 Combine JPG, PNG, WebP, SVG images into a unified PDF
               </p>
             </div>
           </div>
           <button
             onClick={() => setActiveModal(null)}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -147,13 +159,13 @@ export const ImagesToPdfModal: React.FC = () => {
               e.preventDefault();
               handleFilesAdded(e.dataTransfer.files);
             }}
-            className="border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-emerald-500 dark:hover:border-emerald-500 bg-zinc-50/50 dark:bg-zinc-950/40 rounded-xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-colors group"
+            className="border-2 border-dashed border-[var(--border-strong)] hover:border-[#6a5fc1] dark:hover:border-[#c2ef4e] bg-[var(--surface-canvas)] hover:bg-[var(--surface-elevated)] rounded-[10px] p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-colors group"
           >
-            <UploadCloud className="w-8 h-8 text-zinc-400 group-hover:text-emerald-500 transition-colors mb-2" />
-            <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+            <UploadCloud className="w-8 h-8 text-[var(--text-muted)] group-hover:text-[#6a5fc1] dark:group-hover:text-[#c2ef4e] transition-colors mb-2" />
+            <p className="text-xs font-bold text-[var(--text-primary)]">
               Click or drag & drop images here
             </p>
-            <p className="text-[11px] text-zinc-400 mt-0.5">
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
               Supports PNG, JPG, WebP, SVG, GIF (Multi-selection enabled)
             </p>
             <input
@@ -167,8 +179,8 @@ export const ImagesToPdfModal: React.FC = () => {
           </div>
 
           {/* Sizing & Layout Controls */}
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-500">
+          <div className="p-4 rounded-[10px] bg-[var(--surface-canvas)] border border-[var(--border-hairline)] space-y-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <Sliders className="w-3.5 h-3.5" />
               <span>Layout & Sizing Configuration</span>
             </div>
@@ -176,13 +188,13 @@ export const ImagesToPdfModal: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Page Size */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
                   Page Dimensions
                 </label>
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(e.target.value as any)}
-                  className="w-full text-xs font-medium px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full text-xs font-medium px-2.5 py-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] focus:outline-none focus:ring-2 focus:ring-[#9dc1f5]"
                 >
                   <option value="a4">Standard A4 (595 × 842 pt)</option>
                   <option value="letter">US Letter (612 × 792 pt)</option>
@@ -193,14 +205,14 @@ export const ImagesToPdfModal: React.FC = () => {
 
               {/* Orientation */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
                   Orientation
                 </label>
                 <select
                   value={orientation}
                   onChange={(e) => setOrientation(e.target.value as any)}
                   disabled={pageSize === 'fit'}
-                  className="w-full text-xs font-medium px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-40"
+                  className="w-full text-xs font-medium px-2.5 py-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] focus:outline-none focus:ring-2 focus:ring-[#9dc1f5] disabled:opacity-40"
                 >
                   <option value="auto">Auto (Match Image Ratio)</option>
                   <option value="portrait">Force Portrait</option>
@@ -210,7 +222,7 @@ export const ImagesToPdfModal: React.FC = () => {
 
               {/* Margin */}
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
                   Page Margins
                 </label>
                 <div className="flex gap-1">
@@ -223,10 +235,10 @@ export const ImagesToPdfModal: React.FC = () => {
                       key={m.val}
                       type="button"
                       onClick={() => setMargin(m.val)}
-                      className={`flex-1 py-1.5 text-xs font-semibold rounded-md border transition-all ${
+                      className={`flex-1 py-1.5 text-xs font-semibold rounded-[6px] border transition-all cursor-pointer ${
                         margin === m.val
-                          ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-300 font-bold'
-                          : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+                          ? 'border-[#6a5fc1] bg-[#6a5fc1]/10 text-[#422082] dark:text-[#c2ef4e] font-bold'
+                          : 'border-[var(--border-hairline)] hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
                       }`}
                     >
                       {m.label}
@@ -241,37 +253,37 @@ export const ImagesToPdfModal: React.FC = () => {
           {images.length > 0 && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                <span className="text-xs font-bold text-[var(--text-secondary)]">
                   Page Sequence ({images.length} pages)
                 </span>
                 <button
                   type="button"
                   onClick={() => setImages([])}
-                  className="text-xs text-red-500 hover:text-red-600 font-semibold"
+                  className="text-xs text-rose-500 hover:text-rose-600 font-semibold cursor-pointer"
                 >
                   Clear All
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-56 overflow-y-auto p-2 bg-zinc-50 dark:bg-zinc-950/60 rounded-xl border border-zinc-200 dark:border-zinc-800">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-56 overflow-y-auto p-2 bg-[var(--surface-canvas)] rounded-[10px] border border-[var(--border-hairline)]">
                 {images.map((img, idx) => (
                   <div
                     key={img.id}
-                    className="group relative rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm flex flex-col"
+                    className="group relative rounded-[8px] overflow-hidden border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-sm flex flex-col"
                   >
-                    <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center overflow-hidden relative">
+                    <div className="aspect-[4/3] bg-white flex items-center justify-center overflow-hidden relative">
                       <img
                         src={img.dataUrl}
                         alt={img.name}
                         className="w-full h-full object-contain"
                       />
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white font-mono text-[10px] font-bold">
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-[4px] bg-[#150f23]/85 text-white font-mono text-[10px] font-bold">
                         #{idx + 1}
                       </span>
                     </div>
 
-                    <div className="p-1.5 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-[11px]">
-                      <span className="truncate max-w-[80px] font-medium text-zinc-700 dark:text-zinc-300" title={img.name}>
+                    <div className="p-1.5 bg-[var(--surface-panel)] border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px]">
+                      <span className="truncate max-w-[80px] font-medium text-[var(--text-primary)]" title={img.name}>
                         {img.name}
                       </span>
                       <div className="flex items-center gap-0.5">
@@ -279,7 +291,7 @@ export const ImagesToPdfModal: React.FC = () => {
                           type="button"
                           onClick={() => moveImage(idx, 'up')}
                           disabled={idx === 0}
-                          className="p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-20 text-zinc-600 dark:text-zinc-400"
+                          className="p-0.5 rounded hover:bg-[var(--surface-elevated)] disabled:opacity-20 text-[var(--text-secondary)] cursor-pointer"
                           title="Move earlier"
                         >
                           <ArrowUp className="w-3 h-3" />
@@ -288,7 +300,7 @@ export const ImagesToPdfModal: React.FC = () => {
                           type="button"
                           onClick={() => moveImage(idx, 'down')}
                           disabled={idx === images.length - 1}
-                          className="p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-20 text-zinc-600 dark:text-zinc-400"
+                          className="p-0.5 rounded hover:bg-[var(--surface-elevated)] disabled:opacity-20 text-[var(--text-secondary)] cursor-pointer"
                           title="Move later"
                         >
                           <ArrowDown className="w-3 h-3" />
@@ -296,7 +308,7 @@ export const ImagesToPdfModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => removeImage(img.id)}
-                          className="p-0.5 rounded hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500"
+                          className="p-0.5 rounded hover:bg-rose-500/15 text-rose-500 cursor-pointer"
                           title="Remove image"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -310,7 +322,7 @@ export const ImagesToPdfModal: React.FC = () => {
           )}
 
           {successStatus && (
-            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
+            <div className="p-3 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-[#c2ef4e] text-xs font-semibold flex items-center gap-2">
               <Check className="w-4 h-4" />
               <span>{successStatus}</span>
             </div>
@@ -318,15 +330,15 @@ export const ImagesToPdfModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
-          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+          <div className="text-[11px] text-[var(--text-muted)]">
             {images.length} image{images.length === 1 ? '' : 's'} selected
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              className="px-4 py-2 text-xs font-semibold rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="px-4 py-2 text-xs font-semibold rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -334,7 +346,7 @@ export const ImagesToPdfModal: React.FC = () => {
               type="button"
               onClick={() => handleGeneratePdf('download')}
               disabled={images.length === 0 || isConverting}
-              className="flex items-center gap-1.5 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-lg text-xs font-bold transition-all disabled:opacity-40"
+              className="flex items-center gap-1.5 px-4 py-2 bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-[8px] text-xs font-bold transition-all disabled:opacity-40 cursor-pointer"
             >
               <span>Direct Download</span>
             </button>
@@ -342,9 +354,9 @@ export const ImagesToPdfModal: React.FC = () => {
               type="button"
               onClick={() => handleGeneratePdf('open')}
               disabled={images.length === 0 || isConverting}
-              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-md shadow-emerald-500/20 transition-all disabled:opacity-40"
+              className="btn-cap flex items-center gap-1.5 px-4 py-2 bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] rounded-[8px] text-xs uppercase shadow-md transition-all disabled:opacity-40 cursor-pointer"
             >
-              {isConverting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              {isConverting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-[#c2ef4e] dark:text-[#422082]" />}
               <span>Convert & Open in Editor</span>
             </button>
           </div>

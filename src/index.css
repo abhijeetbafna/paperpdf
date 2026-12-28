@@ -4,41 +4,61 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-serif: 'Instrument Serif', Georgia, serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'Space Grotesk', 'Rubik', system-ui, sans-serif;
+    --font-sans: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --font-mono: 'JetBrains Mono', Monaco, Menlo, 'Ubuntu Mono', monospace;
 
-    /* Editorial Atelier — Light ("Warm Alabaster Paper") */
-    --surface-canvas: #F7F5F0;
-    --surface-panel: #FFFFFF;
-    --surface-elevated: #FCFBF8;
-    --surface-subtle: #EFECE4;
-    --border-hairline: #E5E0D5;
-    --border-strong: #D3CCC0;
-    --text-primary: #181615;
-    --text-secondary: #5C5752;
-    --text-muted: #8A837A;
-    --accent-primary: #D94E28;
-    --accent-primary-hover: #BF411E;
-    --accent-indigo: #4338CA;
-    --accent-emerald: #15803D;
+    /* Sentri Design System Tokens */
+    --color-primary: #150f23;
+    --color-ink-deep: #1f1633;
+    --color-on-primary: #ffffff;
+    --color-accent-lime: #c2ef4e;
+    --color-accent-pink: #fa7faa;
+    --color-accent-violet: #6a5fc1;
+    --color-accent-violet-deep: #422082;
+    --color-accent-violet-mid: #79628c;
+    --color-surface-press-light: #f0f0f0;
+    --color-surface-press-stronger: #efefef;
+    --color-hairline-violet: #362d59;
+    --color-hairline-cool: #cfcfdb;
+    --color-hairline-cloud: #e5e7eb;
+    --color-ink-press: #1a1a1a;
+    --color-ring-focus: #9dc1f5;
+    --color-on-dark-muted: #bdb8c0;
+    --color-on-dark-faint: #3f3849;
+
+    /* Corner Radii Scale */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 12px;
+    --radius-xxl: 18px;
+    --radius-full: 9999px;
+
+    /* Light Polarity (Workspace & Dense Reference Surfaces) */
+    --surface-canvas: #f7f6fa;
+    --surface-panel: #ffffff;
+    --surface-elevated: #f0f0f0;
+    --surface-subtle: #efefef;
+    --border-hairline: #e5e7eb;
+    --border-strong: #cfcfdb;
+    --text-primary: #1f1633;
+    --text-secondary: #4a405c;
+    --text-muted: #79628c;
   }
 
   .dark {
-    /* Editorial Atelier — Dark ("Charcoal Studio") */
-    --surface-canvas: #121110;
-    --surface-panel: #191816;
-    --surface-elevated: #211F1D;
-    --surface-subtle: #2A2724;
-    --border-hairline: #2E2B27;
-    --border-strong: #3E3A34;
-    --text-primary: #F4F1EA;
-    --text-secondary: #B5AFA6;
-    --text-muted: #7C766E;
-    --accent-primary: #EE633D;
-    --accent-primary-hover: #D94E28;
-    --accent-indigo: #818CF8;
-    --accent-emerald: #34D399;
+    /* Dark Polarity (Midnight Violet Console Surfaces) */
+    --surface-canvas: #1f1633;
+    --surface-panel: #150f23;
+    --surface-elevated: #281d40;
+    --surface-subtle: #3f3849;
+    --border-hairline: #362d59;
+    --border-strong: #4e4273;
+    --text-primary: #ffffff;
+    --text-secondary: #bdb8c0;
+    --text-muted: #9389a6;
   }
 
   body {
@@ -52,10 +72,55 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+  }
 }
 
-.font-editorial {
-  font-family: var(--font-serif);
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Sentri Button Cap Tracking */
+.btn-cap {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  line-height: 1.14;
+  text-transform: uppercase;
+}
+
+/* Electric Lime Keyword Chip (Typographic Device, Never a Button) */
+.chip-lime-keyword {
+  display: inline-block;
+  background-color: #c2ef4e;
+  color: #150f23;
+  border-radius: 4px;
+  padding: 0 12px;
+  line-height: 1.08;
+  transform: rotate(-1.2deg);
+}
+
+/* Starfield Texture for Midnight Violet Bands */
+.bg-starfield {
+  background-image:
+    radial-gradient(1px 1px at 14% 22%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1.5px 1.5px at 32% 68%, rgba(194, 239, 78, 0.4), transparent),
+    radial-gradient(1px 1px at 54% 18%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 78% 42%, rgba(250, 127, 170, 0.45), transparent),
+    radial-gradient(1px 1px at 88% 76%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 22% 84%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.2px 1.2px at 66% 88%, rgba(106, 95, 193, 0.6), transparent);
+  background-size: 320px 260px;
 }
 
 /* Precision Scrollbars */
@@ -67,30 +132,27 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(138, 131, 122, 0.25);
+  background: rgba(121, 98, 140, 0.35);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(138, 131, 122, 0.45);
+  background: rgba(106, 95, 193, 0.65);
 }
 
-/* Warm Architectural Dot Grid */
+/* Workspace Dot Grids */
 .bg-grid-pattern {
   background-size: 22px 22px;
-  background-image:
-    radial-gradient(circle, rgba(244, 241, 234, 0.06) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(189, 184, 192, 0.14) 1px, transparent 1px);
 }
 
 .bg-grid-pattern-light {
   background-size: 22px 22px;
-  background-image:
-    radial-gradient(circle, rgba(24, 22, 21, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(31, 22, 51, 0.08) 1px, transparent 1px);
 }
 
 /* Crisp PDF Canvas Rendering */
 canvas {
   image-rendering: -webkit-optimize-contrast;
-  image-rendering: crisp-edges;
 }
 
 /* Motion Keyframes */
@@ -116,10 +178,42 @@ canvas {
   }
 }
 
+@keyframes marqueeLoop {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 .animate-popover {
   animation: fadeInScale 0.14s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-slide-up {
   animation: slideUpFade 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeLoop 24s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
 }

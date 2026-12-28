@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { usePDFStore } from '../../store/pdfStore';
 import type { FormFieldAnnotation } from '../../types/pdf';
 import { ModalDocumentDropzone } from './ModalDocumentDropzone';
@@ -22,6 +22,15 @@ export const FormResponsesModal: React.FC = () => {
   } = usePDFStore();
 
   const [successStatus, setSuccessStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeModal !== 'formResponses') return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeModal, setActiveModal]);
 
   if (activeModal !== 'formResponses') return null;
 
@@ -95,27 +104,30 @@ export const FormResponsesModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none">
-      <div 
-        className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[85vh] overflow-hidden text-zinc-900 dark:text-zinc-100"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#150f23]/75 backdrop-blur-sm animate-fade-in select-none">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="form-responses-modal-title"
+        className="bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] shadow-2xl max-w-2xl w-full flex flex-col max-h-[85vh] overflow-hidden text-[var(--text-primary)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-[8px] bg-[#6a5fc1]/15 border border-[#6a5fc1]/25 text-[#422082] dark:text-[#c2ef4e] flex items-center justify-center">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold tracking-tight">Form Data Manager</h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <h3 id="form-responses-modal-title" className="font-display text-base font-bold tracking-tight">Form Data Manager</h3>
+              <p className="text-xs text-[var(--text-muted)]">
                 Inspect, export (CSV/JSON), and auto-fill interactive form responses
               </p>
             </div>
           </div>
           <button
             onClick={() => setActiveModal(null)}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -130,22 +142,22 @@ export const FormResponsesModal: React.FC = () => {
             />
           ) : formFields.length === 0 ? (
             <div className="text-center py-8 space-y-2">
-              <Table className="w-8 h-8 text-zinc-400 mx-auto" />
-              <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              <Table className="w-8 h-8 text-[var(--text-muted)] mx-auto" />
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
                 No interactive form fields found in this document
               </p>
-              <p className="text-[11px] text-zinc-400 max-w-sm mx-auto">
-                Use the <strong>"Forms"</strong> tool in the top toolbar to place interactive text boxes, checkboxes, and dropdowns onto any page.
+              <p className="text-[11px] text-[var(--text-muted)] max-w-sm mx-auto">
+                Use the <strong>"Forms"</strong> tool in the left tool rail to place interactive text boxes, checkboxes, and dropdowns onto any page.
               </p>
             </div>
           ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                <span className="text-xs font-bold text-[var(--text-secondary)]">
                   Document Form Fields ({formFields.length})
                 </span>
                 <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-medium cursor-pointer transition-colors">
+                  <label className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-[8px] bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-medium cursor-pointer transition-colors">
                     <Upload className="w-3.5 h-3.5" />
                     <span>Import JSON</span>
                     <input
@@ -158,7 +170,7 @@ export const FormResponsesModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={exportToJson}
-                    className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-medium transition-colors"
+                    className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-[8px] bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-medium transition-colors cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Export JSON</span>
@@ -166,7 +178,7 @@ export const FormResponsesModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={exportToCsv}
-                    className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-colors"
+                    className="btn-cap flex items-center gap-1 text-xs px-2.5 py-1 rounded-[8px] bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] uppercase shadow-sm transition-colors cursor-pointer"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
                     <span>Export CSV</span>
@@ -175,9 +187,9 @@ export const FormResponsesModal: React.FC = () => {
               </div>
 
               {/* Table of fields */}
-              <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+              <div className="border border-[var(--border-hairline)] rounded-[10px] overflow-hidden max-h-60 overflow-y-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-zinc-50 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800 text-[10px] uppercase font-bold text-zinc-500">
+                  <thead className="bg-[var(--surface-canvas)] border-b border-[var(--border-hairline)] text-[10px] uppercase font-bold text-[var(--text-muted)]">
                     <tr>
                       <th className="p-2.5">Field Name</th>
                       <th className="p-2.5">Type</th>
@@ -185,19 +197,19 @@ export const FormResponsesModal: React.FC = () => {
                       <th className="p-2.5 text-right">Page</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 font-mono">
+                  <tbody className="divide-y divide-[var(--border-hairline)] font-mono">
                     {formFields.map((field) => (
-                      <tr key={field.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30">
-                        <td className="p-2.5 font-semibold text-zinc-800 dark:text-zinc-200">
+                      <tr key={field.id} className="hover:bg-[var(--surface-canvas)]">
+                        <td className="p-2.5 font-semibold text-[var(--text-primary)]">
                           {field.name || `field_${field.id.slice(0, 6)}`}
                         </td>
-                        <td className="p-2.5 text-zinc-500 capitalize">{field.fieldType}</td>
-                        <td className="p-2.5 font-normal text-zinc-700 dark:text-zinc-300 truncate max-w-[160px]">
+                        <td className="p-2.5 text-[var(--text-muted)] capitalize">{field.fieldType}</td>
+                        <td className="p-2.5 font-normal text-[var(--text-secondary)] truncate max-w-[160px]">
                           {field.fieldType === 'checkbox'
                             ? field.value ? '✓ Checked' : '✗ Unchecked'
                             : String(field.value || '(empty)')}
                         </td>
-                        <td className="p-2.5 text-right text-zinc-400">P.{field.pageIndex + 1}</td>
+                        <td className="p-2.5 text-right text-[var(--text-muted)]">P.{field.pageIndex + 1}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -207,7 +219,7 @@ export const FormResponsesModal: React.FC = () => {
           )}
 
           {successStatus && (
-            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
+            <div className="p-3 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-[#c2ef4e] text-xs font-semibold flex items-center gap-2">
               <Check className="w-4 h-4" />
               <span>{successStatus}</span>
             </div>
@@ -215,14 +227,14 @@ export const FormResponsesModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
-          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+          <div className="text-[11px] text-[var(--text-muted)]">
             AcroForm Engine • 100% In-Browser
           </div>
           <button
             type="button"
             onClick={() => setActiveModal(null)}
-            className="px-4 py-2 text-xs font-semibold rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 transition-colors"
+            className="btn-cap px-4 py-2 text-xs uppercase rounded-[8px] bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] transition-colors cursor-pointer"
           >
             Close
           </button>

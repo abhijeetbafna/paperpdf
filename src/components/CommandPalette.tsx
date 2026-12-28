@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePDFStore, type ActiveModalType } from '../store/pdfStore';
 import type { ToolMode } from '../types/pdf';
 import {
@@ -26,7 +26,7 @@ import {
   Files as Combine,
   Scissors,
   SquaresFour as LayoutGrid,
-  Lightning as Zap,
+  ArrowsInLineVertical as Zap,
   Hash,
   Lock,
   FileXls as FileSpreadsheet,
@@ -35,6 +35,8 @@ import {
   Sun,
   Moon,
   House as Home,
+  ShieldCheck,
+  UploadSimple as Upload,
   X,
 } from '@phosphor-icons/react';
 
@@ -71,35 +73,59 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const handleClose = useCallback(() => {
+    setQuery('');
+    setSelectedIndex(0);
+    onClose();
+  }, [onClose]);
+
   useEffect(() => {
     if (isOpen) {
-      setQuery('');
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
+      const timer = setTimeout(() => inputRef.current?.focus(), 10);
+      return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
   const commands: CommandItem[] = useMemo(() => {
     const selectTool = (tool: ToolMode) => () => {
       setActiveTool(tool);
-      onClose();
+      handleClose();
     };
     const openModal = (modal: ActiveModalType) => () => {
       setActiveModal(modal);
-      onClose();
+      handleClose();
     };
 
     return [
       // Document & View
       {
+        id: 'open-pdf',
+        label: 'Open PDF from Device',
+        description: 'Import or switch to a local PDF file in your workspace',
+        category: 'Document & View',
+        icon: <Upload className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e]" />,
+        action: () => {
+          handleClose();
+          window.dispatchEvent(new CustomEvent('paperpdf:open-pdf-picker'));
+        },
+      },
+      {
+        id: 'compliance',
+        label: 'Privacy, Security & Compliance Policies',
+        description: 'View Privacy Policy, Security Policy, Terms of Use & Open-Source licenses',
+        category: 'Document & View',
+        icon: <ShieldCheck className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e]" />,
+        action: openModal('compliance'),
+      },
+      {
         id: 'sample-doc',
         label: 'Load Sample Commercial Invoice',
         description: 'Open a multi-element vector invoice for testing',
         category: 'Document & View',
-        icon: <Sparkles className="w-4 h-4 text-amber-500" />,
+        icon: <Sparkles className="w-4 h-4 text-[#fa7faa]" />,
         action: () => {
           loadSampleDocument();
-          onClose();
+          handleClose();
         },
       },
       {
@@ -109,21 +135,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         category: 'Document & View',
         shortcut: 'Ctrl+S',
         requiresDoc: true,
-        icon: <Download className="w-4 h-4 text-blue-500" />,
+        icon: <Download className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e]" />,
         action: () => {
           exportPDF();
-          onClose();
+          handleClose();
         },
       },
       {
         id: 'toggle-theme',
-        label: theme === 'dark' ? 'Switch to Warm Paper (Light)' : 'Switch to Obsidian Ink (Dark)',
+        label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Midnight Violet Dark Mode',
         description: 'Toggle studio color theme',
         category: 'Document & View',
-        icon: theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-500" />,
+        icon: theme === 'dark' ? <Sun className="w-4 h-4 text-[#c2ef4e]" /> : <Moon className="w-4 h-4 text-[#422082]" />,
         action: () => {
           toggleTheme();
-          onClose();
+          handleClose();
         },
       },
       {
@@ -132,10 +158,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Reset document zoom to actual size',
         category: 'Document & View',
         requiresDoc: true,
-        icon: <Search className="w-4 h-4 text-zinc-400" />,
+        icon: <Search className="w-4 h-4 text-[var(--text-muted)]" />,
         action: () => {
           setZoom(1.0);
-          onClose();
+          handleClose();
         },
       },
       {
@@ -144,10 +170,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Close current document and return to landing hub',
         category: 'Document & View',
         requiresDoc: true,
-        icon: <Home className="w-4 h-4 text-zinc-400" />,
+        icon: <Home className="w-4 h-4 text-[var(--text-muted)]" />,
         action: () => {
           resetWorkspace();
-          onClose();
+          handleClose();
         },
       },
 
@@ -159,7 +185,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         category: 'Canvas Tools',
         shortcut: 'V',
         requiresDoc: true,
-        icon: <MousePointer2 className="w-4 h-4 text-blue-500" />,
+        icon: <MousePointer2 className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e]" />,
         action: selectTool('select'),
       },
       {
@@ -169,7 +195,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         category: 'Canvas Tools',
         shortcut: 'E',
         requiresDoc: true,
-        icon: <Edit3 className="w-4 h-4 text-indigo-500" />,
+        icon: <Edit3 className="w-4 h-4 text-[#6a5fc1]" />,
         action: selectTool('edit-text'),
       },
       {
@@ -179,7 +205,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         category: 'Canvas Tools',
         shortcut: 'T',
         requiresDoc: true,
-        icon: <Type className="w-4 h-4 text-blue-500" />,
+        icon: <Type className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />,
         action: selectTool('add-text'),
       },
       {
@@ -188,7 +214,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Place interactive text inputs, checkboxes, or dropdowns',
         category: 'Canvas Tools',
         requiresDoc: true,
-        icon: <CheckSquare className="w-4 h-4 text-amber-500" />,
+        icon: <CheckSquare className="w-4 h-4 text-[#fa7faa]" />,
         action: selectTool('form-field'),
       },
       {
@@ -198,7 +224,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         category: 'Canvas Tools',
         shortcut: 'H',
         requiresDoc: true,
-        icon: <Highlighter className="w-4 h-4 text-yellow-500" />,
+        icon: <Highlighter className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e]" />,
         action: selectTool('highlight'),
       },
       {
@@ -207,7 +233,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Sketch or sign with smooth vector ink',
         category: 'Canvas Tools',
         requiresDoc: true,
-        icon: <Pencil className="w-4 h-4 text-emerald-500" />,
+        icon: <Pencil className="w-4 h-4 text-[#6a5fc1]" />,
         action: selectTool('draw'),
       },
       {
@@ -216,7 +242,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Rectangle, ellipse, arrow, or line',
         category: 'Canvas Tools',
         requiresDoc: true,
-        icon: <Square className="w-4 h-4 text-violet-500" />,
+        icon: <Square className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />,
         action: selectTool('shape'),
       },
       {
@@ -226,7 +252,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         category: 'Canvas Tools',
         shortcut: 'W',
         requiresDoc: true,
-        icon: <Eraser className="w-4 h-4 text-zinc-400" />,
+        icon: <Eraser className="w-4 h-4 text-[var(--text-muted)]" />,
         action: selectTool('whiteout'),
       },
       {
@@ -236,7 +262,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         category: 'Canvas Tools',
         shortcut: 'R',
         requiresDoc: true,
-        icon: <ShieldAlert className="w-4 h-4 text-rose-500" />,
+        icon: <ShieldAlert className="w-4 h-4 text-[#fa7faa]" />,
         action: selectTool('redact'),
       },
 
@@ -246,7 +272,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'Visual PDF Diff & Redline Studio',
         description: 'Compare 2 PDFs side-by-side, swipe, heatmap, or text redline',
         category: 'Studios & Converters',
-        icon: <GitCompare className="w-4 h-4 text-indigo-500" />,
+        icon: <GitCompare className="w-4 h-4 text-[#6a5fc1]" />,
         action: openModal('pdfDiff'),
       },
       {
@@ -254,7 +280,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'Smart Table to Excel (.xlsx / CSV)',
         description: 'Extract structured tables from PDFs',
         category: 'Studios & Converters',
-        icon: <Table className="w-4 h-4 text-emerald-500" />,
+        icon: <Table className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />,
         action: openModal('tableExtractor'),
       },
       {
@@ -262,7 +288,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'Word Studio (PDF ↔ .docx)',
         description: 'Convert between PDF and Microsoft Word',
         category: 'Studios & Converters',
-        icon: <FileCode className="w-4 h-4 text-blue-500" />,
+        icon: <FileCode className="w-4 h-4 text-[#6a5fc1]" />,
         action: openModal('wordConverter'),
       },
       {
@@ -270,7 +296,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'PDF to PowerPoint (.pptx)',
         description: 'Export 16:9 presentation slides',
         category: 'Studios & Converters',
-        icon: <Presentation className="w-4 h-4 text-orange-500" />,
+        icon: <Presentation className="w-4 h-4 text-[#fa7faa]" />,
         action: openModal('pdfToPpt'),
       },
       {
@@ -278,7 +304,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'In-Browser OCR Studio',
         description: 'Make scanned PDFs searchable with WebAssembly Tesseract',
         category: 'Studios & Converters',
-        icon: <ScanText className="w-4 h-4 text-violet-500" />,
+        icon: <ScanText className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />,
         action: openModal('ocr'),
       },
       {
@@ -286,7 +312,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'Natural Voice Reader (TTS)',
         description: 'Listen to document pages with live sentence tracking',
         category: 'Studios & Converters',
-        icon: <Volume2 className="w-4 h-4 text-sky-500" />,
+        icon: <Volume2 className="w-4 h-4 text-[#fa7faa]" />,
         action: openModal('ttsReader'),
       },
       {
@@ -294,7 +320,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'Batch Surgery Studio',
         description: 'Bulk watermark, rotate, strip metadata & ZIP export',
         category: 'Studios & Converters',
-        icon: <Layers className="w-4 h-4 text-emerald-500" />,
+        icon: <Layers className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />,
         action: openModal('batchStudio'),
       },
       {
@@ -302,7 +328,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'QR & Barcode Studio',
         description: 'Generate vector QR, Code 128, EAN-13 & stamp on PDF',
         category: 'Studios & Converters',
-        icon: <QrCode className="w-4 h-4 text-purple-500" />,
+        icon: <QrCode className="w-4 h-4 text-[#6a5fc1]" />,
         action: openModal('barcodeGenerator'),
       },
       {
@@ -311,7 +337,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Draw, type, or upload a signature',
         category: 'Studios & Converters',
         requiresDoc: true,
-        icon: <PenTool className="w-4 h-4 text-blue-500" />,
+        icon: <PenTool className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />,
         action: openModal('signature'),
       },
       {
@@ -319,7 +345,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'Merge PDFs',
         description: 'Combine multiple PDF documents into one',
         category: 'Studios & Converters',
-        icon: <Combine className="w-4 h-4 text-blue-500" />,
+        icon: <Combine className="w-4 h-4 text-[#6a5fc1]" />,
         action: openModal('merge'),
       },
       {
@@ -328,7 +354,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Extract page ranges into separate files',
         category: 'Studios & Converters',
         requiresDoc: true,
-        icon: <Scissors className="w-4 h-4 text-amber-500" />,
+        icon: <Scissors className="w-4 h-4 text-[#fa7faa]" />,
         action: openModal('split'),
       },
       {
@@ -337,7 +363,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Reorder, rotate, or delete pages visually',
         category: 'Studios & Converters',
         requiresDoc: true,
-        icon: <LayoutGrid className="w-4 h-4 text-indigo-500" />,
+        icon: <LayoutGrid className="w-4 h-4 text-[#6a5fc1]" />,
         action: openModal('organize'),
       },
       {
@@ -346,7 +372,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Reduce file size for sharing',
         category: 'Studios & Converters',
         requiresDoc: true,
-        icon: <Zap className="w-4 h-4 text-emerald-500" />,
+        icon: <Zap className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />,
         action: openModal('compress'),
       },
       {
@@ -355,7 +381,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Stamp formatted page numbers across document',
         category: 'Studios & Converters',
         requiresDoc: true,
-        icon: <Hash className="w-4 h-4 text-zinc-400" />,
+        icon: <Hash className="w-4 h-4 text-[#79628c]" />,
         action: openModal('pageNumbers'),
       },
       {
@@ -364,7 +390,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Password-protect or restrict permissions',
         category: 'Studios & Converters',
         requiresDoc: true,
-        icon: <Lock className="w-4 h-4 text-rose-500" />,
+        icon: <Lock className="w-4 h-4 text-[#fa7faa]" />,
         action: openModal('protect'),
       },
       {
@@ -373,7 +399,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Render high-DPI page images',
         category: 'Studios & Converters',
         requiresDoc: true,
-        icon: <ImageIcon className="w-4 h-4 text-pink-500" />,
+        icon: <ImageIcon className="w-4 h-4 text-[#6a5fc1]" />,
         action: openModal('pdfToImages'),
       },
       {
@@ -381,7 +407,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         label: 'Images to PDF',
         description: 'Combine JPG/PNG images into a single PDF',
         category: 'Studios & Converters',
-        icon: <FileUp className="w-4 h-4 text-pink-500" />,
+        icon: <FileUp className="w-4 h-4 text-[#fa7faa]" />,
         action: openModal('imagesToPdf'),
       },
       {
@@ -390,11 +416,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         description: 'Collect AcroForm field values',
         category: 'Studios & Converters',
         requiresDoc: true,
-        icon: <FileSpreadsheet className="w-4 h-4 text-emerald-500" />,
+        icon: <FileSpreadsheet className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />,
         action: openModal('formResponses'),
       },
     ];
-  }, [documentBytes, theme, setActiveTool, setActiveModal, loadSampleDocument, exportPDF, toggleTheme, setZoom, resetWorkspace, onClose]);
+  }, [theme, setActiveTool, setActiveModal, loadSampleDocument, exportPDF, toggleTheme, setZoom, resetWorkspace, handleClose]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -410,15 +436,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   }, [commands, query, documentBytes]);
 
   useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
-
-  useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        handleClose();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSelectedIndex((prev) => (filtered.length ? (prev + 1) % filtered.length : 0));
@@ -432,34 +454,41 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, filtered, selectedIndex, onClose]);
+  }, [isOpen, filtered, selectedIndex, handleClose]);
 
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
-      onClick={onClose}
+      className="fixed inset-0 z-[90] bg-[#150f23]/75 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
+      onClick={handleClose}
     >
       <div
-        className="w-full max-w-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden animate-popover"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command Palette"
+        className="w-full max-w-xl bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] shadow-2xl overflow-hidden animate-popover"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-zinc-200 dark:border-zinc-800">
-          <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/50">
+          <Search className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(0);
+            }}
             placeholder="Search tools, studios, converters, or actions..."
-            className="flex-1 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
             type="button"
-            onClick={onClose}
-            className="p-1 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            onClick={handleClose}
+            aria-label="Close command palette"
+            className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -468,7 +497,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         {/* Results */}
         <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
           {filtered.length === 0 ? (
-            <div className="py-10 text-center text-xs text-zinc-500">
+            <div className="py-10 text-center text-xs text-[var(--text-muted)]">
               No matching tools or studios found for "{query}"
             </div>
           ) : (
@@ -480,28 +509,30 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={item.action}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-left border transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-blue-50 dark:bg-blue-950/50 text-zinc-900 dark:text-zinc-100'
-                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/60'
+                      ? 'bg-[#6a5fc1]/15 dark:bg-[#6a5fc1]/25 border-[#6a5fc1]/45 text-[var(--text-primary)]'
+                      : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700/70 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-[8px] bg-[var(--surface-canvas)] border border-[var(--border-hairline)] flex items-center justify-center shrink-0">
                     {item.icon}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold truncate">{item.label}</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 shrink-0">
+                      <span className="text-xs font-semibold truncate text-[var(--text-primary)]">
+                        {item.label}
+                      </span>
+                      <span className="text-[10px] font-mono-code px-1.5 py-0.5 rounded-[4px] bg-[var(--surface-elevated)] border border-[var(--border-hairline)] text-[var(--text-muted)] shrink-0">
                         {item.category}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                    <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                       {item.description}
                     </p>
                   </div>
                   {item.shortcut && (
-                    <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 shrink-0">
+                    <kbd className="px-1.5 py-0.5 text-[10px] font-mono-code rounded-[4px] bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-[var(--text-secondary)] shrink-0">
                       {item.shortcut}
                     </kbd>
                   )}
@@ -512,13 +543,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         </div>
 
         {/* Footer Hints */}
-        <div className="px-4 py-2 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 flex items-center justify-between text-[11px] text-zinc-500">
+        <div className="px-4 py-2 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)] flex items-center justify-between text-[11px] text-[var(--text-muted)]">
           <div className="flex items-center gap-3">
-            <span><kbd className="font-mono">↑↓</kbd> Navigate</span>
-            <span><kbd className="font-mono">Enter</kbd> Run</span>
-            <span><kbd className="font-mono">Esc</kbd> Close</span>
+            <span><kbd className="font-mono-code">↑↓</kbd> Navigate</span>
+            <span><kbd className="font-mono-code">Enter</kbd> Run</span>
+            <span><kbd className="font-mono-code">Esc</kbd> Close</span>
           </div>
-          <span className="font-mono text-[10px]">100% Local Execution</span>
+          <span className="font-mono-code text-[10px] text-[#422082] dark:text-[#c2ef4e]">
+            100% Local Execution
+          </span>
         </div>
       </div>
     </div>

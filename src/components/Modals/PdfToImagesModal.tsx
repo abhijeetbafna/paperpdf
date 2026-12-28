@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { usePDFStore } from '../../store/pdfStore';
 import { convertPdfToImages, type RenderedPageImage } from '../../core/converterEngine';
 import { exportModifiedPDF, loadPDFDocument } from '../../core/pdfEngine';
@@ -39,6 +39,15 @@ export const PdfToImagesModal: React.FC = () => {
   const [renderedImages, setRenderedImages] = useState<RenderedPageImage[]>([]);
   const [zipBlobPromise, setZipBlobPromise] = useState<Promise<Blob> | null>(null);
   const [isZipping, setIsZipping] = useState(false);
+
+  useEffect(() => {
+    if (activeModal !== 'pdfToImages') return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeModal, setActiveModal]);
 
   if (activeModal !== 'pdfToImages') return null;
 
@@ -156,27 +165,30 @@ export const PdfToImagesModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#150f23]/75 backdrop-blur-sm animate-fade-in select-none">
       <div
-        className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden text-zinc-900 dark:text-zinc-100"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pdf-to-images-modal-title"
+        className="bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] shadow-2xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden text-[var(--text-primary)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-[8px] bg-[#6a5fc1]/15 border border-[#6a5fc1]/25 text-[#422082] dark:text-[#c2ef4e] flex items-center justify-center">
               <ImageIcon className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold tracking-tight">Export PDF to Images</h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <h3 id="pdf-to-images-modal-title" className="font-display text-base font-bold tracking-tight">Export PDF to Images</h3>
+              <p className="text-xs text-[var(--text-muted)]">
                 Extract high-resolution PNG, JPG, or WebP images locally
               </p>
             </div>
           </div>
           <button
             onClick={() => setActiveModal(null)}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -193,7 +205,7 @@ export const PdfToImagesModal: React.FC = () => {
             <>
               {/* Preset Quality / DPI Selection */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
                   Image Resolution & DPI
                 </label>
                 <div className="grid grid-cols-3 gap-3">
@@ -207,18 +219,18 @@ export const PdfToImagesModal: React.FC = () => {
                       type="button"
                       onClick={() => setDpi(opt.dpi as any)}
                       disabled={isProcessing}
-                      className={`p-3 rounded-xl border text-left transition-all relative ${dpi === opt.dpi
-                        ? 'border-blue-600 bg-blue-50/50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 ring-2 ring-blue-500/20 shadow-sm'
-                        : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-zinc-50/30 dark:bg-zinc-900/30'
+                      className={`p-3 rounded-[10px] border text-left transition-all relative cursor-pointer ${dpi === opt.dpi
+                        ? 'border-[#6a5fc1] bg-[#6a5fc1]/10 text-[var(--text-primary)] ring-2 ring-[#6a5fc1]/30 shadow-sm'
+                        : 'border-[var(--border-hairline)] hover:border-[var(--border-strong)] bg-[var(--surface-canvas)]'
                         }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-sm font-bold">{opt.title}</span>
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px] bg-[var(--surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-hairline)]">
                           {opt.badge}
                         </span>
                       </div>
-                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
+                      <div className="text-[11px] text-[var(--text-muted)] leading-snug">
                         {opt.sub}
                       </div>
                     </button>
@@ -229,7 +241,7 @@ export const PdfToImagesModal: React.FC = () => {
               {/* Format Selection */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
                     Output Format
                   </label>
                   <div className="flex gap-2">
@@ -243,9 +255,9 @@ export const PdfToImagesModal: React.FC = () => {
                         type="button"
                         onClick={() => setFormat(fmt.id as any)}
                         disabled={isProcessing}
-                        className={`flex-1 py-2 px-2 text-xs font-semibold rounded-lg border transition-all ${format === fmt.id
-                          ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300'
-                          : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 text-zinc-700 dark:text-zinc-300'
+                        className={`flex-1 py-2 px-2 text-xs font-semibold rounded-[8px] border transition-all cursor-pointer ${format === fmt.id
+                          ? 'border-[#6a5fc1] bg-[#6a5fc1]/10 text-[#422082] dark:text-[#c2ef4e]'
+                          : 'border-[var(--border-hairline)] hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
                           }`}
                       >
                         {fmt.label}
@@ -254,8 +266,8 @@ export const PdfToImagesModal: React.FC = () => {
                   </div>
 
                   {(format === 'image/jpeg' || format === 'image/webp') && (
-                    <div className="mt-2 flex items-center justify-between gap-2 text-xs bg-zinc-50 dark:bg-zinc-800/50 p-2 rounded-lg border border-zinc-200 dark:border-zinc-700">
-                      <span className="text-[11px] text-zinc-500">Quality:</span>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs bg-[var(--surface-canvas)] p-2 rounded-[8px] border border-[var(--border-hairline)]">
+                      <span className="text-[11px] text-[var(--text-muted)]">Quality:</span>
                       <input
                         type="range"
                         min="0.5"
@@ -264,9 +276,9 @@ export const PdfToImagesModal: React.FC = () => {
                         value={quality}
                         onChange={(e) => setQuality(parseFloat(e.target.value))}
                         disabled={isProcessing}
-                        className="flex-1 accent-blue-600 h-1.5 cursor-pointer"
+                        className="flex-1 accent-[#6a5fc1] dark:accent-[#c2ef4e] h-1.5 cursor-pointer"
                       />
-                      <span className="font-mono font-bold text-[11px] text-zinc-700 dark:text-zinc-300 w-8 text-right">
+                      <span className="font-mono font-bold text-[11px] text-[var(--text-primary)] w-8 text-right">
                         {Math.round(quality * 100)}%
                       </span>
                     </div>
@@ -275,7 +287,7 @@ export const PdfToImagesModal: React.FC = () => {
 
                 {/* Page Range Selection */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
                     Page Scope
                   </label>
                   <div className="flex gap-2">
@@ -283,9 +295,9 @@ export const PdfToImagesModal: React.FC = () => {
                       type="button"
                       onClick={() => setPageScope('all')}
                       disabled={isProcessing}
-                      className={`flex-1 py-2 px-2 text-xs font-semibold rounded-lg border transition-all ${pageScope === 'all'
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300'
-                        : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 text-zinc-700 dark:text-zinc-300'
+                      className={`flex-1 py-2 px-2 text-xs font-semibold rounded-[8px] border transition-all cursor-pointer ${pageScope === 'all'
+                        ? 'border-[#6a5fc1] bg-[#6a5fc1]/10 text-[#422082] dark:text-[#c2ef4e]'
+                        : 'border-[var(--border-hairline)] hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
                         }`}
                     >
                       All Pages ({totalPages})
@@ -294,9 +306,9 @@ export const PdfToImagesModal: React.FC = () => {
                       type="button"
                       onClick={() => setPageScope('custom')}
                       disabled={isProcessing}
-                      className={`flex-1 py-2 px-2 text-xs font-semibold rounded-lg border transition-all ${pageScope === 'custom'
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300'
-                        : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 text-zinc-700 dark:text-zinc-300'
+                      className={`flex-1 py-2 px-2 text-xs font-semibold rounded-[8px] border transition-all cursor-pointer ${pageScope === 'custom'
+                        ? 'border-[#6a5fc1] bg-[#6a5fc1]/10 text-[#422082] dark:text-[#c2ef4e]'
+                        : 'border-[var(--border-hairline)] hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
                         }`}
                     >
                       Custom Range
@@ -313,25 +325,25 @@ export const PdfToImagesModal: React.FC = () => {
                     onChange={(e) => setCustomRange(e.target.value)}
                     placeholder="e.g. 1, 3-5, 8"
                     disabled={isProcessing}
-                    className="w-full text-xs font-mono px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full text-xs font-mono px-3 py-2 rounded-[6px] border border-[var(--border-strong)] bg-[var(--surface-canvas)] focus:outline-none focus:ring-2 focus:ring-[#9dc1f5]"
                   />
-                  <p className="text-[11px] text-zinc-400 mt-1">Specify comma-separated page numbers or ranges</p>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-1">Specify comma-separated page numbers or ranges</p>
                 </div>
               )}
 
               {/* Progress Bar & Status */}
               {isProcessing && (
-                <div className="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 space-y-2 animate-fade-in">
+                <div className="p-4 rounded-[10px] bg-[#6a5fc1]/10 border border-[#6a5fc1]/30 space-y-2 animate-fade-in">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                    <span className="font-semibold text-[#422082] dark:text-[#c2ef4e] flex items-center gap-1.5">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       {currentStepText}
                     </span>
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-300">{progress}%</span>
+                    <span className="font-mono font-bold text-[#422082] dark:text-[#c2ef4e]">{progress}%</span>
                   </div>
-                  <div className="w-full bg-blue-200 dark:bg-blue-900/50 h-2 rounded-full overflow-hidden">
+                  <div className="w-full bg-[var(--surface-elevated)] h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-blue-600 h-full transition-all duration-200 rounded-full"
+                      className="bg-[#6a5fc1] dark:bg-[#c2ef4e] h-full transition-all duration-200 rounded-full"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
@@ -344,7 +356,7 @@ export const PdfToImagesModal: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileCheck className="w-4 h-4 text-emerald-500" />
-                      <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
                         Generated Images ({renderedImages.length})
                       </span>
                     </div>
@@ -352,33 +364,33 @@ export const PdfToImagesModal: React.FC = () => {
                       type="button"
                       onClick={handleDownloadAllZip}
                       disabled={isZipping || !zipBlobPromise}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-md shadow-blue-500/20 transition-all disabled:opacity-50"
+                      className="btn-cap flex items-center gap-1.5 px-3 py-1.5 bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] rounded-[8px] text-xs uppercase shadow-md transition-all disabled:opacity-50 cursor-pointer"
                     >
                       {isZipping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Archive className="w-3.5 h-3.5" />}
                       <span>Download All as ZIP</span>
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-48 overflow-y-auto p-2 bg-zinc-50 dark:bg-zinc-950/60 rounded-xl border border-zinc-200 dark:border-zinc-800">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-48 overflow-y-auto p-2 bg-[var(--surface-canvas)] rounded-[10px] border border-[var(--border-hairline)]">
                     {renderedImages.map((img) => (
                       <div
                         key={img.pageNumber}
-                        className="group relative rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm flex flex-col"
+                        className="group relative rounded-[8px] overflow-hidden border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-sm flex flex-col"
                       >
-                        <div className="aspect-[3/4] overflow-hidden bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
+                        <div className="aspect-[3/4] overflow-hidden bg-white flex items-center justify-center">
                           <img
                             src={img.dataUrl}
                             alt={img.filename}
                             className="w-full h-full object-contain"
                           />
                         </div>
-                        <div className="p-1.5 flex items-center justify-between bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 text-[10px]">
-                          <span className="font-mono font-bold text-zinc-600 dark:text-zinc-400">
+                        <div className="p-1.5 flex items-center justify-between bg-[var(--surface-panel)] border-t border-[var(--border-hairline)] text-[10px]">
+                          <span className="font-mono font-bold text-[var(--text-secondary)]">
                             P.{img.pageNumber}
                           </span>
                           <button
                             onClick={() => handleDownloadSingle(img)}
-                            className="p-1 rounded bg-zinc-100 dark:bg-zinc-800 hover:bg-blue-600 hover:text-white transition-colors"
+                            className="p-1 rounded-[4px] bg-[var(--surface-elevated)] hover:bg-[#6a5fc1] hover:text-white transition-colors cursor-pointer"
                             title={`Download ${img.filename}`}
                           >
                             <Download className="w-3 h-3" />
@@ -394,15 +406,15 @@ export const PdfToImagesModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
-          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+          <div className="text-[11px] text-[var(--text-muted)]">
             Rendered 100% locally in-memory
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              className="px-4 py-2 text-xs font-semibold rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="px-4 py-2 text-xs font-semibold rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -410,9 +422,9 @@ export const PdfToImagesModal: React.FC = () => {
               type="button"
               onClick={handleStartConversion}
               disabled={isProcessing}
-              className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-md shadow-blue-500/20 transition-all disabled:opacity-50"
+              className="btn-cap flex items-center gap-1.5 px-4 py-2 bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] rounded-[8px] text-xs uppercase shadow-md transition-all disabled:opacity-50 cursor-pointer"
             >
-              {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-[#c2ef4e] dark:text-[#422082]" />}
               <span>{renderedImages.length > 0 ? 'Re-Export Images' : 'Start Conversion'}</span>
             </button>
           </div>

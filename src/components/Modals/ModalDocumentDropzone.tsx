@@ -54,21 +54,21 @@ export const ModalDocumentDropzone: React.FC<ModalDocumentDropzoneProps> = ({
   // If already loaded in compact mode (e.g. Header bar inside a modal)
   if (documentBytes && compact) {
     return (
-      <div className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/80 text-xs">
+      <div className="flex items-center justify-between p-2.5 rounded-[10px] bg-[var(--surface-elevated)] border border-[var(--border-hairline)] text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-[6px] bg-[#6a5fc1]/15 text-[#422082] dark:text-[#c2ef4e] flex items-center justify-center shrink-0">
             <FileText className="w-3.5 h-3.5" />
           </div>
-          <span className="font-semibold text-zinc-800 dark:text-zinc-200 truncate">
+          <span className="font-semibold text-[var(--text-primary)] truncate">
             {fileName || 'Loaded Document'}
           </span>
         </div>
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium transition-colors shrink-0"
+          className="flex items-center gap-1 px-2.5 py-1 rounded-[8px] bg-[var(--surface-panel)] border border-[var(--border-strong)] hover:bg-[var(--surface-subtle)] text-[var(--text-primary)] font-medium transition-colors shrink-0 cursor-pointer"
         >
-          <RefreshCw className="w-3 h-3 text-zinc-400" />
+          <RefreshCw className="w-3 h-3 text-[var(--text-muted)]" />
           <span>Change PDF</span>
           <input
             type="file"
@@ -88,7 +88,7 @@ export const ModalDocumentDropzone: React.FC<ModalDocumentDropzoneProps> = ({
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
       onClick={() => fileInputRef.current?.click()}
-      className="border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-blue-500 dark:hover:border-blue-500 bg-white/80 dark:bg-zinc-900/60 hover:bg-white dark:hover:bg-zinc-900/90 rounded-2xl p-6 sm:p-8 cursor-pointer transition-all text-center group relative overflow-hidden shadow-sm"
+      className="border-2 border-dashed border-[var(--border-strong)] hover:border-[#6a5fc1] dark:hover:border-[#c2ef4e] bg-[var(--surface-canvas)] hover:bg-[var(--surface-elevated)] rounded-[12px] p-6 sm:p-8 cursor-pointer transition-all text-center group relative overflow-hidden shadow-sm"
     >
       <input
         type="file"
@@ -100,22 +100,22 @@ export const ModalDocumentDropzone: React.FC<ModalDocumentDropzoneProps> = ({
 
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-4 space-y-3">
-          <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
-          <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300 animate-pulse">
+          <div className="w-8 h-8 border-2 border-[#6a5fc1]/30 border-t-[#6a5fc1] dark:border-t-[#c2ef4e] rounded-full animate-spin" />
+          <span className="text-xs font-medium text-[var(--text-secondary)] animate-pulse">
             {loadingMessage || 'Processing document...'}
           </span>
         </div>
       ) : (
         <div className="flex flex-col items-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform shadow-sm">
+          <div className="w-12 h-12 rounded-[12px] bg-[var(--surface-panel)] border border-[var(--border-strong)] flex items-center justify-center text-[#6a5fc1] dark:text-[#c2ef4e] group-hover:scale-110 transition-transform shadow-sm">
             <Upload className="w-5 h-5" />
           </div>
 
           <div className="space-y-1">
-            <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
               {title}
             </div>
-            <div className="text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="text-xs text-[var(--text-muted)]">
               {subtitle}
             </div>
           </div>
@@ -128,9 +128,9 @@ export const ModalDocumentDropzone: React.FC<ModalDocumentDropzoneProps> = ({
                 e.stopPropagation();
                 loadSampleDocument();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-700 text-xs font-medium text-zinc-800 dark:text-zinc-200 transition-colors shadow-sm"
+              className="btn-cap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] border border-[var(--border-strong)] text-xs uppercase text-[var(--text-primary)] transition-colors shadow-sm cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+              <Sparkles className="w-3.5 h-3.5 text-[#6a5fc1] dark:text-[#c2ef4e]" />
               <span>Try Sample Commercial Invoice (1-Click Test)</span>
             </button>
           </div>

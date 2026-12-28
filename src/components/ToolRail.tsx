@@ -36,22 +36,22 @@ const RailButton: React.FC<RailButtonProps> = ({
 }) => {
   const activeStyle =
     accent === 'rose'
-      ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/20'
+      ? 'bg-[#fa7faa] text-[#150f23] shadow-sm'
       : accent === 'amber'
-        ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/20'
+        ? 'bg-[#150f23] text-[#c2ef4e] border border-[#362d59] dark:bg-[#281d40] dark:border-[#c2ef4e]/50 shadow-sm'
         : accent === 'indigo'
-          ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-          : 'bg-[#D94E28] text-white shadow-sm shadow-[#D94E28]/20';
+          ? 'bg-[#422082] text-white shadow-sm'
+          : 'bg-[#150f23] dark:bg-[#6a5fc1] text-white shadow-sm';
 
   return (
     <button
       type="button"
       onClick={onClick}
       title={shortcut ? `${title} (${shortcut})` : title}
-      className={`group relative w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+      className={`group relative w-9 h-9 rounded-[8px] flex items-center justify-center transition-all cursor-pointer ${
         active
           ? activeStyle
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]'
+          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]'
       }`}
     >
       {icon}
@@ -72,6 +72,7 @@ export const ToolRail: React.FC = () => {
     addAnnotation,
     selectAnnotation,
     currentPage,
+    annotations,
   } = usePDFStore();
   const { showToast } = useToastStore();
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -85,17 +86,26 @@ export const ToolRail: React.FC = () => {
       if (!dataUrl) return;
       const img = new window.Image();
       img.onload = () => {
+        const naturalWidth = img.naturalWidth || img.width || 220;
+        const naturalHeight = img.naturalHeight || img.height || 160;
         const maxWidth = 220;
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const scale = naturalWidth > maxWidth ? maxWidth / naturalWidth : 1;
         const id = `img-${Date.now()}`;
+        const maxZ = annotations.reduce((acc, a) => {
+          const z = 'zIndex' in a && typeof a.zIndex === 'number' ? a.zIndex : 0;
+          return Math.max(acc, z);
+        }, annotations.length);
         addAnnotation({
           id,
           type: 'image',
           pageIndex: Math.max(0, currentPage - 1),
           domX: 80,
           domY: 120,
-          width: Math.round(img.width * scale),
-          height: Math.round(img.height * scale),
+          width: Math.max(16, Math.round(naturalWidth * scale)),
+          height: Math.max(16, Math.round(naturalHeight * scale)),
+          naturalWidth,
+          naturalHeight,
+          zIndex: maxZ + 1,
           dataUrl,
           name: file.name,
           opacity: 1,
@@ -133,7 +143,7 @@ export const ToolRail: React.FC = () => {
         icon={<MousePointer2 className="w-4 h-4" />}
       />
 
-      <div className="w-6 h-px bg-zinc-200 dark:bg-zinc-800 my-1" />
+      <div className="w-6 h-px bg-[var(--border-hairline)] my-1" />
 
       {/* Content Editing */}
       <RailButton
@@ -165,7 +175,7 @@ export const ToolRail: React.FC = () => {
         icon={<CheckSquare className="w-4 h-4" />}
       />
 
-      <div className="w-6 h-px bg-zinc-200 dark:bg-zinc-800 my-1" />
+      <div className="w-6 h-px bg-[var(--border-hairline)] my-1" />
 
       {/* Markup & Sign */}
       <RailButton
@@ -196,7 +206,7 @@ export const ToolRail: React.FC = () => {
         icon={<PenTool className="w-4 h-4" />}
       />
 
-      <div className="w-6 h-px bg-zinc-200 dark:bg-zinc-800 my-1" />
+      <div className="w-6 h-px bg-[var(--border-hairline)] my-1" />
 
       {/* Erase & Redact */}
       <RailButton
@@ -218,7 +228,7 @@ export const ToolRail: React.FC = () => {
       <div className="flex-1" />
 
       {/* Organize Shortcut */}
-      <div className="w-6 h-px bg-zinc-200 dark:bg-zinc-800 my-1" />
+      <div className="w-6 h-px bg-[var(--border-hairline)] my-1" />
       <RailButton
         onClick={() => setActiveModal('organize')}
         title="Organize Pages Grid"

@@ -1,42 +1,59 @@
 import { create } from 'zustand';
 import { useToastStore } from './toastStore';
-import type { 
-  ToolMode, 
-  PageDimension, 
-  ExtractedTextItem, 
+import type {
+  ToolMode,
+  PageDimension,
+  ExtractedTextItem,
   AnnotationItem,
-  HistoryState 
+  HistoryState,
 } from '../types/pdf';
-import { 
-  loadPDFDocument, 
-  extractPageTextItems, 
-  exportModifiedPDF, 
-  generateSampleInvoicePDF 
+import {
+  loadPDFDocument,
+  extractPageTextItems,
+  exportModifiedPDF,
+  generateSampleInvoicePDF,
 } from '../core/pdfEngine';
 
-export type ActiveModalType = 
-  | 'merge' 
-  | 'split' 
-  | 'organize' 
-  | 'signature' 
-  | 'compress' 
-  | 'pageNumbers' 
-  | 'pdfToImages' 
-  | 'imagesToPdf' 
-  | 'protect' 
-  | 'wordConverter' 
-  | 'ocr' 
-  | 'formResponses' 
-  | 'pdfDiff' 
-  | 'tableExtractor' 
-  | 'pdfToPpt' 
-  | 'barcodeGenerator' 
-  | 'batchStudio' 
-  | 'ttsReader' 
+export type ActiveModalType =
+  | 'merge'
+  | 'split'
+  | 'organize'
+  | 'signature'
+  | 'compress'
+  | 'pageNumbers'
+  | 'pdfToImages'
+  | 'imagesToPdf'
+  | 'protect'
+  | 'wordConverter'
+  | 'ocr'
+  | 'formResponses'
+  | 'pdfDiff'
+  | 'tableExtractor'
+  | 'pdfToPpt'
+  | 'barcodeGenerator'
+  | 'batchStudio'
+  | 'ttsReader'
   | 'export'
+  | 'compliance'
   | null;
 
-interface PDFState {
+export interface PendingDocumentImport {
+  bytes: Uint8Array;
+  fileName: string;
+}
+
+export interface HistoryMutationOptions {
+  recordHistory?: boolean;
+}
+
+export interface ReplaceImagePayload {
+  dataUrl: string;
+  name?: string;
+  naturalWidth: number;
+  naturalHeight: number;
+}
+
+export interface PDFState {
   // Document State
   documentBytes: Uint8Array | null;
   fileName: string;
@@ -46,6 +63,7 @@ interface PDFState {
   extractedTextByPage: Record<number, ExtractedTextItem[]>;
   isLoading: boolean;
   loadingMessage: string;
+  pendingDocumentImport: PendingDocumentImport | null;
 
   // Edit State
   textModifications: Record<string, ExtractedTextItem>;
@@ -74,6 +92,8 @@ interface PDFState {
   // History for Undo/Redo
   undoStack: HistoryState[];
   redoStack: HistoryState[];
+  activeTransactionSnapshot: HistoryState | null;
+  activeTransactionOwner: string | null;
 
   // Modals
   activeModal: ActiveModalType;
@@ -81,6 +101,11 @@ interface PDFState {
   // Actions
   loadDocument: (bytes: Uint8Array, fileName: string) => Promise<void>;
   loadSampleDocument: () => Promise<void>;
+  hasUnsavedChanges: () => boolean;
+  requestDocumentImport: (bytes: Uint8Array, fileName: string) => void;
+  confirmPendingImport: () => Promise<void>;
+  cancelPendingImport: () => void;
+
   setActiveTool: (tool: ToolMode) => void;
   setDrawColor: (color: string) => void;
   setDrawStrokeWidth: (width: number) => void;
@@ -95,12 +120,19 @@ interface PDFState {
   selectTextItem: (id: string | null) => void;
   selectAnnotation: (id: string | null) => void;
 
-  updateTextItem: (id: string, updates: Partial<ExtractedTextItem>) => void;
+  beginHistoryTransaction: (ownerId?: string) => void;
+  commitHistoryTransaction: (ownerId?: string) => void;
+  discardHistoryTransaction: (ownerId?: string) => void;
+
+  updateTextItem: (id: string, updates: Partial<ExtractedTextItem>, options?: HistoryMutationOptions) => void;
   deleteTextItem: (id: string) => void;
 
-  addAnnotation: (annotation: AnnotationItem) => void;
-  updateAnnotation: (id: string, updates: Partial<AnnotationItem>) => void;
+  addAnnotation: (annotation: AnnotationItem, options?: HistoryMutationOptions) => void;
+  updateAnnotation: (id: string, updates: Partial<AnnotationItem>, options?: HistoryMutationOptions) => void;
   deleteAnnotation: (id: string) => void;
+  bringAnnotationForward: (id: string) => void;
+  sendAnnotationBackward: (id: string) => void;
+  replaceImageAnnotation: (id: string, payload: ReplaceImagePayload) => void;
 
   rotatePage: (pageIndex: number, deltaAngle: number) => void;
   deletePage: (pageIndex: number) => void;
@@ -111,10 +143,98 @@ interface PDFState {
   resetWorkspace: () => void;
 }
 
+const HISTORY_LIMIT = 50;
+
+export function hasDocumentUnsavedChanges(
+  state: Pick<PDFState, 'textModifications' | 'annotations' | 'pageRotations' | 'deletedPages'>
+): boolean {
+  return (
+    Object.keys(state.textModifications).length > 0 ||
+    state.annotations.length > 0 ||
+    Object.keys(state.pageRotations).length > 0 ||
+    state.deletedPages.length > 0
+  );
+}
+
+function cloneExtractedTextItem(item: ExtractedTextItem): ExtractedTextItem {
+  return {
+    ...item,
+    originalLines: item.originalLines ? item.originalLines.map((line) => ({ ...line })) : undefined,
+  };
+}
+
+function cloneAnnotationItem(ann: AnnotationItem): AnnotationItem {
+  if (ann.type === 'draw' || ann.type === 'freehand-highlight') {
+    return {
+      ...ann,
+      points: ann.points.map((p) => ({ ...p })),
+    };
+  }
+  if (ann.type === 'form-field') {
+    return {
+      ...ann,
+      options: ann.options ? [...ann.options] : undefined,
+    };
+  }
+  return { ...ann };
+}
+
+export function cloneHistoryState(state: HistoryState): HistoryState {
+  const textModifications: Record<string, ExtractedTextItem> = {};
+  for (const [id, item] of Object.entries(state.textModifications)) {
+    textModifications[id] = cloneExtractedTextItem(item);
+  }
+
+  return {
+    textModifications,
+    annotations: state.annotations.map(cloneAnnotationItem),
+    pageRotations: { ...state.pageRotations },
+    deletedPages: [...state.deletedPages],
+  };
+}
+
+function deepEqualValues(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') {
+    return false;
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!deepEqualValues(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  const recA = a as Record<string, unknown>;
+  const recB = b as Record<string, unknown>;
+  const keysA = Object.keys(recA);
+  const keysB = Object.keys(recB);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(recB, key)) return false;
+    if (!deepEqualValues(recA[key], recB[key])) return false;
+  }
+  return true;
+}
+
+function areHistoryStatesEqual(a: HistoryState, b: HistoryState): boolean {
+  return (
+    deepEqualValues(a.textModifications, b.textModifications) &&
+    deepEqualValues(a.annotations, b.annotations) &&
+    deepEqualValues(a.pageRotations, b.pageRotations) &&
+    deepEqualValues(a.deletedPages, b.deletedPages)
+  );
+}
+
+function pushUndoSnapshot(undoStack: HistoryState[], snapshot: HistoryState): HistoryState[] {
+  const next = [...undoStack, snapshot];
+  return next.length > HISTORY_LIMIT ? next.slice(-HISTORY_LIMIT) : next;
+}
+
 const initialTheme: 'dark' | 'light' =
-  typeof window !== 'undefined' && localStorage.getItem('paperpdf_theme') === 'dark'
-    ? 'dark'
-    : 'light';
+  typeof window !== 'undefined' && localStorage.getItem('paperpdf_theme') === 'light'
+    ? 'light'
+    : 'dark';
 
 if (typeof document !== 'undefined') {
   if (initialTheme === 'dark') {
@@ -141,6 +261,7 @@ export const usePDFStore = create<PDFState>((set, get) => ({
   extractedTextByPage: {},
   isLoading: false,
   loadingMessage: '',
+  pendingDocumentImport: null,
 
   textModifications: {},
   annotations: [],
@@ -164,14 +285,15 @@ export const usePDFStore = create<PDFState>((set, get) => ({
 
   undoStack: [],
   redoStack: [],
+  activeTransactionSnapshot: null,
+  activeTransactionOwner: null,
   activeModal: null,
 
   loadDocument: async (bytes: Uint8Array, fileName: string) => {
     set({ isLoading: true, loadingMessage: 'Parsing PDF structures and glyph layers...' });
     try {
       const { pdfDoc, pageDimensions } = await loadPDFDocument(bytes);
-      
-      // Extract text content for all pages
+
       const extractedTextByPage: Record<number, ExtractedTextItem[]> = {};
       for (const pageDim of pageDimensions) {
         const textItems = await extractPageTextItems(pdfDoc, pageDim.pageNumber, pageDim.height);
@@ -194,6 +316,9 @@ export const usePDFStore = create<PDFState>((set, get) => ({
         deletedPages: [],
         undoStack: [],
         redoStack: [],
+        activeTransactionSnapshot: null,
+        activeTransactionOwner: null,
+        pendingDocumentImport: null,
         currentPage: 1,
         zoom: initialFitZoom,
         selectedTextItemId: null,
@@ -219,8 +344,33 @@ export const usePDFStore = create<PDFState>((set, get) => ({
     }
   },
 
+  hasUnsavedChanges: () => {
+    const state = get();
+    return hasDocumentUnsavedChanges(state);
+  },
+
+  requestDocumentImport: (bytes: Uint8Array, fileName: string) => {
+    const { documentBytes, hasUnsavedChanges, loadDocument } = get();
+    if (!documentBytes || !hasUnsavedChanges()) {
+      void loadDocument(bytes, fileName);
+      return;
+    }
+    set({ pendingDocumentImport: { bytes, fileName } });
+  },
+
+  confirmPendingImport: async () => {
+    const pending = get().pendingDocumentImport;
+    if (!pending) return;
+    set({ pendingDocumentImport: null });
+    await get().loadDocument(pending.bytes, pending.fileName);
+  },
+
+  cancelPendingImport: () => {
+    set({ pendingDocumentImport: null });
+  },
+
   setActiveTool: (tool) => {
-    set({ 
+    set({
       activeTool: tool,
       selectedTextItemId: null,
       selectedAnnotationId: null,
@@ -238,7 +388,7 @@ export const usePDFStore = create<PDFState>((set, get) => ({
   },
 
   setCurrentPage: (currentPage) => set({ currentPage }),
-  
+
   setTheme: (theme) => {
     if (typeof document !== 'undefined') {
       if (theme === 'dark') {
@@ -262,16 +412,84 @@ export const usePDFStore = create<PDFState>((set, get) => ({
   selectTextItem: (id) => set({ selectedTextItemId: id, selectedAnnotationId: null }),
   selectAnnotation: (id) => set({ selectedAnnotationId: id, selectedTextItemId: null }),
 
-  updateTextItem: (id, updates) => {
-    const { textModifications, extractedTextByPage, undoStack, annotations, pageRotations, deletedPages } = get();
-    
-    // Find item in extracted items or existing modifications
+  beginHistoryTransaction: (ownerId) => {
+    const state = get();
+    if (state.activeTransactionSnapshot !== null) return;
+    set({
+      activeTransactionSnapshot: cloneHistoryState({
+        textModifications: state.textModifications,
+        annotations: state.annotations,
+        pageRotations: state.pageRotations,
+        deletedPages: state.deletedPages,
+      }),
+      activeTransactionOwner: ownerId ?? null,
+    });
+  },
+
+  commitHistoryTransaction: (ownerId) => {
+    const state = get();
+    const snapshot = state.activeTransactionSnapshot;
+    if (!snapshot) return;
+    if (ownerId !== undefined && state.activeTransactionOwner !== ownerId) return;
+
+    const current: HistoryState = {
+      textModifications: state.textModifications,
+      annotations: state.annotations,
+      pageRotations: state.pageRotations,
+      deletedPages: state.deletedPages,
+    };
+
+    if (areHistoryStatesEqual(snapshot, current)) {
+      set({ activeTransactionSnapshot: null, activeTransactionOwner: null });
+      return;
+    }
+
+    set({
+      undoStack: pushUndoSnapshot(state.undoStack, snapshot),
+      redoStack: [],
+      activeTransactionSnapshot: null,
+      activeTransactionOwner: null,
+    });
+  },
+
+  discardHistoryTransaction: (ownerId) => {
+    const state = get();
+    const snapshot = state.activeTransactionSnapshot;
+    if (!snapshot) return;
+    if (ownerId !== undefined && state.activeTransactionOwner !== ownerId) return;
+
+    const restored = cloneHistoryState(snapshot);
+    const hasSelectedAnn =
+      state.selectedAnnotationId !== null &&
+      restored.annotations.some((a) => a.id === state.selectedAnnotationId);
+
+    set({
+      textModifications: restored.textModifications,
+      annotations: restored.annotations,
+      pageRotations: restored.pageRotations,
+      deletedPages: restored.deletedPages,
+      activeTransactionSnapshot: null,
+      activeTransactionOwner: null,
+      selectedAnnotationId: hasSelectedAnn ? state.selectedAnnotationId : null,
+    });
+  },
+
+  updateTextItem: (id, updates, options) => {
+    const {
+      textModifications,
+      extractedTextByPage,
+      undoStack,
+      annotations,
+      pageRotations,
+      deletedPages,
+    } = get();
+
     let existing = textModifications[id];
     if (!existing) {
       for (const pageItems of Object.values(extractedTextByPage)) {
-        const found = pageItems.find(item => item.id === id);
+        const found = pageItems.find((item) => item.id === id);
         if (found) {
-          existing = { ...found };
+          existing = cloneExtractedTextItem(found);
           break;
         }
       }
@@ -279,124 +497,283 @@ export const usePDFStore = create<PDFState>((set, get) => ({
 
     if (!existing) return;
 
-    // Snapshot for Undo
-    const snapshot: HistoryState = {
-      textModifications: { ...textModifications },
-      annotations: [...annotations],
-      pageRotations: { ...pageRotations },
-      deletedPages: [...deletedPages],
-    };
-
+    const recordHistory = options?.recordHistory !== false;
     const updatedItem: ExtractedTextItem = {
       ...existing,
       ...updates,
       isModified: true,
     };
 
-    set({
-      textModifications: {
-        ...textModifications,
-        [id]: updatedItem,
-      },
-      undoStack: [...undoStack.slice(-30), snapshot],
-      redoStack: [],
-    });
+    if (recordHistory) {
+      const snapshot = cloneHistoryState({
+        textModifications,
+        annotations,
+        pageRotations,
+        deletedPages,
+      });
+      set({
+        textModifications: {
+          ...textModifications,
+          [id]: updatedItem,
+        },
+        undoStack: pushUndoSnapshot(undoStack, snapshot),
+        redoStack: [],
+      });
+    } else {
+      set({
+        textModifications: {
+          ...textModifications,
+          [id]: updatedItem,
+        },
+      });
+    }
   },
 
   deleteTextItem: (id) => {
-    const { updateTextItem } = get();
-    updateTextItem(id, { isDeleted: true, text: '' });
+    get().updateTextItem(id, { isDeleted: true, text: '' }, { recordHistory: true });
   },
 
-  addAnnotation: (annotation) => {
+  addAnnotation: (annotation, options) => {
     const { annotations, undoStack, textModifications, pageRotations, deletedPages } = get();
-    const snapshot: HistoryState = {
-      textModifications: { ...textModifications },
-      annotations: [...annotations],
-      pageRotations: { ...pageRotations },
-      deletedPages: [...deletedPages],
-    };
+    const recordHistory = options?.recordHistory !== false;
+    const nextAnnotations = [...annotations, cloneAnnotationItem(annotation)];
 
-    set({
-      annotations: [...annotations, annotation],
-      selectedAnnotationId: annotation.id,
-      selectedTextItemId: null,
-      undoStack: [...undoStack.slice(-30), snapshot],
-      redoStack: [],
-    });
+    if (recordHistory) {
+      const snapshot = cloneHistoryState({
+        textModifications,
+        annotations,
+        pageRotations,
+        deletedPages,
+      });
+      set({
+        annotations: nextAnnotations,
+        selectedAnnotationId: annotation.id,
+        selectedTextItemId: null,
+        undoStack: pushUndoSnapshot(undoStack, snapshot),
+        redoStack: [],
+      });
+    } else {
+      set({
+        annotations: nextAnnotations,
+        selectedAnnotationId: annotation.id,
+        selectedTextItemId: null,
+      });
+    }
   },
 
-  updateAnnotation: (id, updates) => {
+  updateAnnotation: (id, updates, options) => {
     const { annotations, undoStack, textModifications, pageRotations, deletedPages } = get();
-    const snapshot: HistoryState = {
-      textModifications: { ...textModifications },
-      annotations: [...annotations],
-      pageRotations: { ...pageRotations },
-      deletedPages: [...deletedPages],
-    };
+    const recordHistory = options?.recordHistory !== false;
+    const nextAnnotations = annotations.map((ann) =>
+      ann.id === id ? ({ ...ann, ...updates } as AnnotationItem) : ann
+    );
 
-    const nextAnnotations = annotations.map(ann => ann.id === id ? ({ ...ann, ...updates } as AnnotationItem) : ann);
-
-    set({
-      annotations: nextAnnotations,
-      undoStack: [...undoStack.slice(-30), snapshot],
-      redoStack: [],
-    });
+    if (recordHistory) {
+      const snapshot = cloneHistoryState({
+        textModifications,
+        annotations,
+        pageRotations,
+        deletedPages,
+      });
+      set({
+        annotations: nextAnnotations,
+        undoStack: pushUndoSnapshot(undoStack, snapshot),
+        redoStack: [],
+      });
+    } else {
+      set({ annotations: nextAnnotations });
+    }
   },
 
   deleteAnnotation: (id) => {
     const { annotations, undoStack, textModifications, pageRotations, deletedPages } = get();
-    const snapshot: HistoryState = {
-      textModifications: { ...textModifications },
-      annotations: [...annotations],
-      pageRotations: { ...pageRotations },
-      deletedPages: [...deletedPages],
-    };
+    if (!annotations.some((ann) => ann.id === id)) return;
+
+    const snapshot = cloneHistoryState({
+      textModifications,
+      annotations,
+      pageRotations,
+      deletedPages,
+    });
 
     set({
-      annotations: annotations.filter(ann => ann.id !== id),
-      selectedAnnotationId: null,
-      undoStack: [...undoStack.slice(-30), snapshot],
+      annotations: annotations.filter((ann) => ann.id !== id),
+      selectedAnnotationId: get().selectedAnnotationId === id ? null : get().selectedAnnotationId,
+      undoStack: pushUndoSnapshot(undoStack, snapshot),
+      redoStack: [],
+    });
+  },
+
+  bringAnnotationForward: (id) => {
+    const { annotations, undoStack, textModifications, pageRotations, deletedPages } = get();
+    const currentIdx = annotations.findIndex((a) => a.id === id);
+    if (currentIdx === -1) return;
+
+    const targetPage = annotations[currentIdx].pageIndex;
+    let nextOnPageIdx = -1;
+    for (let i = currentIdx + 1; i < annotations.length; i++) {
+      if (annotations[i].pageIndex === targetPage) {
+        nextOnPageIdx = i;
+        break;
+      }
+    }
+    if (nextOnPageIdx === -1) return;
+
+    const snapshot = cloneHistoryState({
+      textModifications,
+      annotations,
+      pageRotations,
+      deletedPages,
+    });
+
+    const reordered = annotations.map(cloneAnnotationItem);
+    const tmp = reordered[currentIdx];
+    reordered[currentIdx] = reordered[nextOnPageIdx];
+    reordered[nextOnPageIdx] = tmp;
+
+    const synced = reordered.map((ann, idx) =>
+      ann.type === 'image' ? { ...ann, zIndex: idx } : ann
+    );
+
+    set({
+      annotations: synced,
+      undoStack: pushUndoSnapshot(undoStack, snapshot),
+      redoStack: [],
+    });
+  },
+
+  sendAnnotationBackward: (id) => {
+    const { annotations, undoStack, textModifications, pageRotations, deletedPages } = get();
+    const currentIdx = annotations.findIndex((a) => a.id === id);
+    if (currentIdx === -1) return;
+
+    const targetPage = annotations[currentIdx].pageIndex;
+    let prevOnPageIdx = -1;
+    for (let i = currentIdx - 1; i >= 0; i--) {
+      if (annotations[i].pageIndex === targetPage) {
+        prevOnPageIdx = i;
+        break;
+      }
+    }
+    if (prevOnPageIdx === -1) return;
+
+    const snapshot = cloneHistoryState({
+      textModifications,
+      annotations,
+      pageRotations,
+      deletedPages,
+    });
+
+    const reordered = annotations.map(cloneAnnotationItem);
+    const tmp = reordered[currentIdx];
+    reordered[currentIdx] = reordered[prevOnPageIdx];
+    reordered[prevOnPageIdx] = tmp;
+
+    const synced = reordered.map((ann, idx) =>
+      ann.type === 'image' ? { ...ann, zIndex: idx } : ann
+    );
+
+    set({
+      annotations: synced,
+      undoStack: pushUndoSnapshot(undoStack, snapshot),
+      redoStack: [],
+    });
+  },
+
+  replaceImageAnnotation: (id, payload) => {
+    const { annotations, undoStack, textModifications, pageRotations, deletedPages } = get();
+    const target = annotations.find((a) => a.id === id && a.type === 'image');
+    if (!target || target.type !== 'image') return;
+
+    const snapshot = cloneHistoryState({
+      textModifications,
+      annotations,
+      pageRotations,
+      deletedPages,
+    });
+
+    const keepRatio = target.aspectRatioLocked !== false && payload.naturalWidth > 0 && payload.naturalHeight > 0;
+    const nextHeight = keepRatio
+      ? Math.max(16, Math.round((target.width * payload.naturalHeight) / payload.naturalWidth))
+      : target.height;
+
+    const nextAnnotations = annotations.map((ann) =>
+      ann.id === id && ann.type === 'image'
+        ? {
+            ...ann,
+            dataUrl: payload.dataUrl,
+            name: payload.name ?? ann.name,
+            naturalWidth: payload.naturalWidth,
+            naturalHeight: payload.naturalHeight,
+            height: nextHeight,
+          }
+        : ann
+    );
+
+    set({
+      annotations: nextAnnotations,
+      undoStack: pushUndoSnapshot(undoStack, snapshot),
       redoStack: [],
     });
   },
 
   rotatePage: (pageIndex, deltaAngle) => {
-    const { pageRotations } = get();
+    const { pageRotations, textModifications, annotations, deletedPages, undoStack } = get();
+    const snapshot = cloneHistoryState({
+      textModifications,
+      annotations,
+      pageRotations,
+      deletedPages,
+    });
+
     const current = pageRotations[pageIndex] || 0;
     const nextRot = (current + deltaAngle + 360) % 360;
+    const nextRotations = { ...pageRotations };
+    if (nextRot === 0) {
+      delete nextRotations[pageIndex];
+    } else {
+      nextRotations[pageIndex] = nextRot;
+    }
     set({
-      pageRotations: {
-        ...pageRotations,
-        [pageIndex]: nextRot,
-      },
+      pageRotations: nextRotations,
+      undoStack: pushUndoSnapshot(undoStack, snapshot),
+      redoStack: [],
     });
   },
 
   deletePage: (pageIndex) => {
-    const { deletedPages } = get();
-    if (!deletedPages.includes(pageIndex)) {
-      set({
-        deletedPages: [...deletedPages, pageIndex],
-        selectedTextItemId: null,
-        selectedAnnotationId: null,
-      });
-    }
+    const { deletedPages, textModifications, annotations, pageRotations, undoStack } = get();
+    if (deletedPages.includes(pageIndex)) return;
+
+    const snapshot = cloneHistoryState({
+      textModifications,
+      annotations,
+      pageRotations,
+      deletedPages,
+    });
+
+    set({
+      deletedPages: [...deletedPages, pageIndex],
+      selectedTextItemId: null,
+      selectedAnnotationId: null,
+      undoStack: pushUndoSnapshot(undoStack, snapshot),
+      redoStack: [],
+    });
   },
 
   undo: () => {
     const { undoStack, redoStack, textModifications, annotations, pageRotations, deletedPages } = get();
     if (undoStack.length === 0) return;
 
-    const previous = undoStack[undoStack.length - 1];
+    const previous = cloneHistoryState(undoStack[undoStack.length - 1]);
     const newUndo = undoStack.slice(0, -1);
 
-    const currentSnapshot: HistoryState = {
-      textModifications: { ...textModifications },
-      annotations: [...annotations],
-      pageRotations: { ...pageRotations },
-      deletedPages: [...deletedPages],
-    };
+    const currentSnapshot = cloneHistoryState({
+      textModifications,
+      annotations,
+      pageRotations,
+      deletedPages,
+    });
 
     set({
       textModifications: previous.textModifications,
@@ -404,7 +781,9 @@ export const usePDFStore = create<PDFState>((set, get) => ({
       pageRotations: previous.pageRotations,
       deletedPages: previous.deletedPages,
       undoStack: newUndo,
-      redoStack: [...redoStack, currentSnapshot],
+      redoStack: pushUndoSnapshot(redoStack, currentSnapshot),
+      activeTransactionSnapshot: null,
+      activeTransactionOwner: null,
     });
   },
 
@@ -412,23 +791,25 @@ export const usePDFStore = create<PDFState>((set, get) => ({
     const { redoStack, undoStack, textModifications, annotations, pageRotations, deletedPages } = get();
     if (redoStack.length === 0) return;
 
-    const next = redoStack[redoStack.length - 1];
+    const next = cloneHistoryState(redoStack[redoStack.length - 1]);
     const newRedo = redoStack.slice(0, -1);
 
-    const currentSnapshot: HistoryState = {
-      textModifications: { ...textModifications },
-      annotations: [...annotations],
-      pageRotations: { ...pageRotations },
-      deletedPages: [...deletedPages],
-    };
+    const currentSnapshot = cloneHistoryState({
+      textModifications,
+      annotations,
+      pageRotations,
+      deletedPages,
+    });
 
     set({
       textModifications: next.textModifications,
       annotations: next.annotations,
       pageRotations: next.pageRotations,
       deletedPages: next.deletedPages,
-      undoStack: [...undoStack, currentSnapshot],
+      undoStack: pushUndoSnapshot(undoStack, currentSnapshot),
       redoStack: newRedo,
+      activeTransactionSnapshot: null,
+      activeTransactionOwner: null,
     });
   },
 
@@ -447,7 +828,6 @@ export const usePDFStore = create<PDFState>((set, get) => ({
         deletedPages
       );
 
-      // Trigger instant direct download
       const blob = new Blob([outputBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -481,6 +861,9 @@ export const usePDFStore = create<PDFState>((set, get) => ({
       deletedPages: [],
       undoStack: [],
       redoStack: [],
+      activeTransactionSnapshot: null,
+      activeTransactionOwner: null,
+      pendingDocumentImport: null,
       selectedTextItemId: null,
       selectedAnnotationId: null,
     });

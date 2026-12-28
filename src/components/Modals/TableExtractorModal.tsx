@@ -87,6 +87,15 @@ export const TableExtractorModal: React.FC = () => {
     };
   }, [pdfDoc, currentPage]);
 
+  useEffect(() => {
+    if (activeModal !== 'tableExtractor') return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeModal, setActiveModal]);
+
   if (activeModal !== 'tableExtractor') return null;
 
   const handleCellChange = (rIdx: number, cIdx: number, val: string) => {
@@ -151,23 +160,28 @@ export const TableExtractorModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-scale-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#150f23]/75 backdrop-blur-sm p-4 overflow-y-auto animate-fade-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="table-extractor-modal-title"
+        className="bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-popover text-[var(--text-primary)]"
+      >
         
         {/* Header */}
-        <div className="px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+            <div className="w-9 h-9 rounded-[8px] bg-[#6a5fc1]/15 border border-[#6a5fc1]/25 text-[#422082] dark:text-[#c2ef4e] flex items-center justify-center font-bold">
               <Table className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+              <h2 id="table-extractor-modal-title" className="font-display text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
                 <span>Smart PDF Table to Excel & CSV Extractor</span>
-                <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                <span className="text-[10px] font-mono-code font-bold tracking-wider uppercase px-2 py-0.5 rounded-[4px] bg-[#422082] text-[#c2ef4e]">
                   AI Spatial Clustering
                 </span>
               </h2>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-[var(--text-muted)]">
                 Detect, inspect, and export tabular data from financial statements, invoices, and forms into spreadsheet formats.
               </p>
             </div>
@@ -175,22 +189,22 @@ export const TableExtractorModal: React.FC = () => {
 
           <button
             onClick={() => setActiveModal(null)}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Toolbar */}
-        <div className="px-6 py-3 bg-zinc-50 dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-3 bg-[var(--surface-canvas)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3 shrink-0">
           {/* Page Navigator */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-500">Scan Page:</span>
-            <div className="flex items-center gap-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-2 py-1 rounded-lg text-xs">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">Scan Page:</span>
+            <div className="flex items-center gap-1 bg-[var(--surface-panel)] border border-[var(--border-strong)] px-2 py-1 rounded-[8px] text-xs">
               <button
                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="p-0.5 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 disabled:opacity-30"
+                className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -198,18 +212,18 @@ export const TableExtractorModal: React.FC = () => {
               <button
                 onClick={() => setCurrentPage(p => Math.min(numPages, p + 1))}
                 disabled={currentPage === numPages}
-                className="p-0.5 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 disabled:opacity-30"
+                className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <label className="flex items-center gap-1.5 text-xs text-zinc-700 dark:text-zinc-300 ml-3 cursor-pointer select-none">
+            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] ml-3 cursor-pointer select-none">
               <input 
                 type="checkbox" 
                 checked={hasHeader} 
                 onChange={(e) => setHasHeader(e.target.checked)}
-                className="rounded text-emerald-600 focus:ring-emerald-500"
+                className="rounded accent-[#6a5fc1]"
               />
               <span>First row is Header</span>
             </label>
@@ -219,23 +233,23 @@ export const TableExtractorModal: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={handleAddRow}
-              className="flex items-center gap-1 px-2.5 py-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1 bg-[var(--surface-panel)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] rounded-[8px] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
             >
-              <Plus className="w-3 h-3 text-emerald-500" />
+              <Plus className="w-3 h-3 text-[#6a5fc1] dark:text-[#c2ef4e]" />
               <span>Add Row</span>
             </button>
             <button
               onClick={handleAddColumn}
-              className="flex items-center gap-1 px-2.5 py-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1 bg-[var(--surface-panel)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] rounded-[8px] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
             >
-              <Plus className="w-3 h-3 text-blue-500" />
+              <Plus className="w-3 h-3 text-[#6a5fc1] dark:text-[#c2ef4e]" />
               <span>Add Col</span>
             </button>
           </div>
         </div>
 
         {/* Spreadsheet Area */}
-        <div className="flex-1 p-6 overflow-auto min-h-[340px] bg-zinc-100/60 dark:bg-zinc-950/60 flex flex-col">
+        <div className="flex-1 p-6 overflow-auto min-h-[340px] bg-[var(--surface-canvas)] flex flex-col">
           {!documentBytes ? (
             <div className="flex-1 flex flex-col items-center justify-center py-6">
               <ModalDocumentDropzone 
@@ -245,19 +259,19 @@ export const TableExtractorModal: React.FC = () => {
             </div>
           ) : isExtracting ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-3">
-              <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-              <p className="text-xs font-medium text-zinc-500">Scanning coordinates and clustering table cells...</p>
+              <div className="w-8 h-8 border-3 border-[#6a5fc1] border-t-transparent rounded-full animate-spin" />
+              <p className="text-xs font-medium text-[var(--text-muted)]">Scanning coordinates and clustering table cells...</p>
             </div>
           ) : grid.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-2xl bg-white dark:bg-zinc-900">
-              <Table className="w-10 h-10 text-zinc-400 mb-2" />
-              <h4 className="text-sm font-bold text-zinc-800 dark:text-zinc-200 mb-1">No Tabular Data Found on Page {currentPage}</h4>
-              <p className="text-xs text-zinc-500 max-w-sm">
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-[var(--border-strong)] rounded-[12px] bg-[var(--surface-panel)]">
+              <Table className="w-10 h-10 text-[var(--text-muted)] mb-2" />
+              <h4 className="text-sm font-bold text-[var(--text-primary)] mb-1">No Tabular Data Found on Page {currentPage}</h4>
+              <p className="text-xs text-[var(--text-muted)] max-w-sm">
                 Try switching pages or use the Add Row button above to construct a custom table matrix manually.
               </p>
             </div>
           ) : (
-            <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-md overflow-x-auto">
+            <div className="bg-[var(--surface-panel)] rounded-[10px] border border-[var(--border-hairline)] shadow-md overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
                 <tbody>
                   {grid.map((row, rIdx) => {
@@ -265,26 +279,26 @@ export const TableExtractorModal: React.FC = () => {
                     return (
                       <tr 
                         key={rIdx} 
-                        className={`border-b border-zinc-200/80 dark:border-zinc-800/80 group ${
+                        className={`border-b border-[var(--border-hairline)] group ${
                           isHeaderRow 
-                            ? 'bg-zinc-100 dark:bg-zinc-800 font-bold text-zinc-900 dark:text-zinc-100' 
-                            : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50 text-zinc-700 dark:text-zinc-300'
+                            ? 'bg-[var(--surface-elevated)] font-bold text-[var(--text-primary)]' 
+                            : 'hover:bg-[var(--surface-canvas)] text-[var(--text-secondary)]'
                         }`}
                       >
                         {/* Row Index Indicator */}
-                        <td className="w-8 px-2 py-1.5 text-center text-[10px] font-mono text-zinc-400 bg-zinc-50 dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 select-none">
+                        <td className="w-8 px-2 py-1.5 text-center text-[10px] font-mono text-[var(--text-muted)] bg-[var(--surface-canvas)] border-r border-[var(--border-hairline)] select-none">
                           {rIdx + 1}
                         </td>
 
                         {/* Cells */}
                         {row.map((cell, cIdx) => (
-                          <td key={cIdx} className="p-1 border-r border-zinc-200/60 dark:border-zinc-800/60 min-w-[120px]">
+                          <td key={cIdx} className="p-1 border-r border-[var(--border-hairline)] min-w-[120px]">
                             <input
                               type="text"
                               value={cell}
                               onChange={(e) => handleCellChange(rIdx, cIdx, e.target.value)}
-                              className={`w-full px-2 py-1 bg-transparent rounded hover:bg-white dark:hover:bg-zinc-800 focus:bg-white dark:focus:bg-zinc-800 focus:ring-1 focus:ring-emerald-500 outline-none text-xs ${
-                                isHeaderRow ? 'font-bold text-zinc-900 dark:text-zinc-100' : ''
+                              className={`w-full px-2 py-1 bg-transparent rounded hover:bg-[var(--surface-panel)] focus:bg-[var(--surface-panel)] focus:ring-1 focus:ring-[#9dc1f5] outline-none text-xs ${
+                                isHeaderRow ? 'font-bold text-[var(--text-primary)]' : ''
                               }`}
                             />
                           </td>
@@ -294,7 +308,7 @@ export const TableExtractorModal: React.FC = () => {
                         <td className="w-8 px-1 py-1 text-center">
                           <button
                             onClick={() => handleDeleteRow(rIdx)}
-                            className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-red-500 rounded transition-opacity"
+                            className="opacity-0 group-hover:opacity-100 p-1 text-[var(--text-muted)] hover:text-rose-500 rounded transition-opacity cursor-pointer"
                             title="Delete Row"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -310,12 +324,12 @@ export const TableExtractorModal: React.FC = () => {
         </div>
 
         {/* Footer: Multi-Format Exporters */}
-        <div className="px-6 py-4 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 bg-[var(--surface-panel)] border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-500">Copy to Clipboard:</span>
+            <span className="text-xs font-semibold text-[var(--text-muted)]">Copy to Clipboard:</span>
             <button
               onClick={() => handleCopyClipboard('csv')}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-medium rounded-lg text-zinc-700 dark:text-zinc-300 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs font-medium rounded-[8px] text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               {copiedFormat === 'csv' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
               <span>CSV</span>
@@ -323,7 +337,7 @@ export const TableExtractorModal: React.FC = () => {
 
             <button
               onClick={() => handleCopyClipboard('json')}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-medium rounded-lg text-zinc-700 dark:text-zinc-300 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs font-medium rounded-[8px] text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               {copiedFormat === 'json' ? <Check className="w-3 h-3 text-emerald-500" /> : <FileCode className="w-3 h-3" />}
               <span>JSON</span>
@@ -331,7 +345,7 @@ export const TableExtractorModal: React.FC = () => {
 
             <button
               onClick={() => handleCopyClipboard('markdown')}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-medium rounded-lg text-zinc-700 dark:text-zinc-300 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs font-medium rounded-[8px] text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               {copiedFormat === 'markdown' ? <Check className="w-3 h-3 text-emerald-500" /> : <FileText className="w-3 h-3" />}
               <span>Markdown</span>
@@ -343,27 +357,27 @@ export const TableExtractorModal: React.FC = () => {
             <button
               onClick={handleExportCsv}
               disabled={grid.length === 0}
-              className="flex items-center gap-1.5 px-3 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold rounded-xl transition-colors disabled:opacity-40"
+              className="flex items-center gap-1.5 px-3 py-2 bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-bold rounded-[8px] transition-colors disabled:opacity-40 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-zinc-500" />
+              <Download className="w-3.5 h-3.5 text-[var(--text-muted)]" />
               <span>Download .CSV</span>
             </button>
 
             <button
               onClick={handleExportJson}
               disabled={grid.length === 0}
-              className="flex items-center gap-1.5 px-3 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-bold rounded-xl transition-colors disabled:opacity-40"
+              className="flex items-center gap-1.5 px-3 py-2 bg-[var(--surface-elevated)] hover:bg-[var(--surface-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-bold rounded-[8px] transition-colors disabled:opacity-40 cursor-pointer"
             >
-              <FileCode className="w-3.5 h-3.5 text-indigo-500" />
+              <FileCode className="w-3.5 h-3.5 text-[#6a5fc1] dark:text-[#c2ef4e]" />
               <span>Download .JSON</span>
             </button>
 
             <button
               onClick={handleExportExcel}
               disabled={grid.length === 0}
-              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-md transition-all disabled:opacity-40"
+              className="btn-cap flex items-center gap-1.5 px-4 py-2 bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] text-xs uppercase rounded-[8px] shadow-md transition-all disabled:opacity-40 cursor-pointer"
             >
-              <FileSpreadsheet className="w-4 h-4" />
+              <FileSpreadsheet className="w-4 h-4 text-[#c2ef4e] dark:text-[#422082]" />
               <span>Export to Excel (.xlsx)</span>
             </button>
           </div>

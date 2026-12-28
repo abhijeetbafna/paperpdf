@@ -28,9 +28,10 @@ import { BarcodeModal } from './components/Modals/BarcodeModal';
 import { BatchProcessingModal } from './components/Modals/BatchProcessingModal';
 import { TtsReaderModal } from './components/Modals/TtsReaderModal';
 import { ExportModal } from './components/Modals/ExportModal';
+import { ComplianceModal } from './components/Modals/ComplianceModal';
 
 export const App: React.FC = () => {
-  const { documentBytes, activeModal, isLoading, loadingMessage } = usePDFStore();
+  const { documentBytes, activeModal, setActiveModal, isLoading, loadingMessage } = usePDFStore();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isInspectorOpen, setIsInspectorOpen] = useState(true);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -49,7 +50,7 @@ export const App: React.FC = () => {
 
   return (
     <IconContext.Provider value={{ weight: 'duotone' }}>
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--surface-canvas)] text-zinc-900 dark:text-zinc-100 antialiased font-sans select-none transition-colors">
+      <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--surface-canvas)] text-[var(--text-primary)] antialiased font-sans select-none transition-colors">
       {/* Slim Top Application Bar */}
       <TopBar
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
@@ -98,12 +99,13 @@ export const App: React.FC = () => {
       {activeModal === 'batchStudio' && <BatchProcessingModal />}
       {activeModal === 'ttsReader' && <TtsReaderModal />}
       {activeModal === 'export' && <ExportModal />}
+      {activeModal === 'compliance' && <ComplianceModal onClose={() => setActiveModal(null)} />}
 
       {/* Loading Overlay */}
       {isLoading && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center space-y-3">
-          <div className="w-10 h-10 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
-          <span className="text-xs font-medium text-zinc-200 animate-pulse">
+        <div className="fixed inset-0 z-50 bg-[#150f23]/75 backdrop-blur-sm flex flex-col items-center justify-center space-y-3">
+          <div className="w-10 h-10 border-2 border-[#6a5fc1]/30 border-t-[#c2ef4e] rounded-full animate-spin" />
+          <span className="text-xs font-medium text-white animate-pulse">
             {loadingMessage || 'Processing document...'}
           </span>
         </div>

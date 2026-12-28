@@ -96,14 +96,14 @@ export const PageThumbnail: React.FC<PageThumbnailProps> = ({
     >
       {/* Loading Skeleton */}
       {isLoading && (
-        <div className="absolute inset-0 bg-zinc-100 dark:bg-zinc-800 animate-pulse flex items-center justify-center">
-          <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+        <div className="absolute inset-0 bg-[#e5e7eb]/70 dark:bg-[#362d59]/40 animate-pulse flex items-center justify-center">
+          <div className="w-5 h-5 border-2 border-[#6a5fc1]/30 border-t-[#6a5fc1] dark:border-[#c2ef4e]/30 dark:border-t-[#c2ef4e] rounded-full animate-spin" />
         </div>
       )}
 
       {/* Error State */}
       {hasError ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-2 text-zinc-400 text-[10px] text-center bg-zinc-100 dark:bg-zinc-900">
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-2 text-[var(--text-muted)] text-[10px] text-center bg-[var(--surface-subtle)]">
           <span>Failed to load preview</span>
         </div>
       ) : (

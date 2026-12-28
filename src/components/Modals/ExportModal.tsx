@@ -9,7 +9,7 @@ import {
   FileText,
   CaretLeft as ChevronLeft,
   CaretRight as ChevronRight,
-  Lightning as Zap,
+  ArrowsInLineVertical as Zap,
   Image as ImageIcon,
   CheckCircle as CheckCircle2,
   SpinnerGap as Loader2,
@@ -109,7 +109,7 @@ export const ExportModal: React.FC = () => {
     <StudioModal
       title="Export & Download PDF"
       subtitle="Inspect your final pages, rename the output file, and download locally"
-      icon={<Download className="w-4 h-4 text-[#D94E28]" />}
+      icon={<Download className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e]" />}
       onClose={() => setActiveModal(null)}
       maxWidth="4xl"
     >
@@ -118,7 +118,7 @@ export const ExportModal: React.FC = () => {
         <div className="md:col-span-7 flex flex-col items-center justify-between p-4 rounded-2xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)] min-h-[360px]">
           {isBuilding ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-3 py-16">
-              <Loader2 className="w-7 h-7 text-[#D94E28] animate-spin" />
+              <Loader2 className="w-7 h-7 text-[#6a5fc1] dark:text-[#c2ef4e] animate-spin" />
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 Preparing final PDF preview...
               </span>
@@ -165,7 +165,7 @@ export const ExportModal: React.FC = () => {
               <label className="text-xs font-semibold text-[var(--text-primary)]">
                 Output File Name
               </label>
-              <div className="flex items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-panel)] focus-within:border-[#D94E28] focus-within:ring-2 focus-within:ring-[#D94E28]/20 overflow-hidden transition-all">
+              <div className="flex items-center rounded-[8px] border border-[var(--border-strong)] bg-[var(--surface-panel)] focus-within:border-[#6a5fc1] focus-within:ring-2 focus-within:ring-[#9dc1f5]/50 overflow-hidden transition-all">
                 <div className="pl-3 text-[var(--text-muted)]">
                   <FileText className="w-4 h-4" />
                 </div>
@@ -208,8 +208,8 @@ export const ExportModal: React.FC = () => {
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>
                 {editCount > 0
-                  ? `${editCount} edit${editCount === 1 ? '' : 's'} baked cleanly · 100% local`
-                  : 'Ready to download · 100% local'}
+                  ? `${editCount} edit${editCount === 1 ? '' : 's'} baked cleanly, 100% local`
+                  : 'Ready to download, 100% local'}
               </span>
             </div>
 
@@ -244,7 +244,7 @@ export const ExportModal: React.FC = () => {
             type="button"
             onClick={handleDownload}
             disabled={isBuilding || !exportedBytes}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D94E28] hover:bg-[#BF411E] text-white text-sm font-semibold shadow-md shadow-[#D94E28]/20 transition-all disabled:opacity-50 cursor-pointer"
+            className="btn-cap w-full flex items-center justify-center gap-2 py-3 px-4 rounded-[8px] bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] text-xs uppercase shadow-md transition-all disabled:opacity-50 cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>{isBuilding ? 'Preparing PDF...' : 'Download PDF'}</span>

@@ -127,7 +127,7 @@ PaperPDF is fully static and client-side:
 
 ## 🛡️ Security & Compliance
 
-- **Zero External Uploads or Telemetry**: All PDF parsing, editing, OCR, TTS, and format conversions execute strictly in-memory in your browser — no document bytes or analytics are ever transmitted to external servers.
+- **Zero External Uploads or Telemetry**: All PDF parsing, editing, OCR, TTS, and format conversions execute strictly in-memory in your browser — no document bytes or analytics are ever transmitted to external servers. See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
 - **Hardened Static Headers** (`vercel.json`): Configured with `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and restrictive `Permissions-Policy`.
 - **Open-Source Licensing**: Licensed under the [MIT License](LICENSE).
 

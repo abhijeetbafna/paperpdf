@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { usePDFStore } from '../../store/pdfStore';
 import type { 
   BatchItem, 
@@ -57,6 +57,15 @@ export const BatchProcessingModal: React.FC = () => {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDone, setIsDone] = useState(false);
+
+  useEffect(() => {
+    if (activeModal !== 'batchStudio') return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeModal, setActiveModal]);
 
   if (activeModal !== 'batchStudio') return null;
 
@@ -179,23 +188,28 @@ export const BatchProcessingModal: React.FC = () => {
   const doneCount = items.filter((i) => i.status === 'done').length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden text-zinc-900 dark:text-zinc-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#150f23]/75 backdrop-blur-sm p-4 animate-fade-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="batch-modal-title"
+        className="bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-[12px] shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden text-[var(--text-primary)]"
+      >
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <div className="w-10 h-10 rounded-[8px] bg-[#6a5fc1]/15 border border-[#6a5fc1]/25 flex items-center justify-center text-[#422082] dark:text-[#c2ef4e]">
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold">Multi-File Batch Surgery Studio</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">Batch watermark, paginate, rotate, and flatten multiple PDFs simultaneously</p>
+              <h2 id="batch-modal-title" className="font-display text-base font-bold">Multi-File Batch Surgery Studio</h2>
+              <p className="text-xs text-[var(--text-muted)]">Batch watermark, paginate, rotate, and flatten multiple PDFs simultaneously</p>
             </div>
           </div>
           <button
             onClick={() => setActiveModal(null)}
-            className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors text-zinc-500"
+            className="p-2 hover:bg-[var(--surface-elevated)] rounded-[8px] transition-colors text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -209,7 +223,7 @@ export const BatchProcessingModal: React.FC = () => {
             
             {/* Operation Selector */}
             <div>
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1.5">Select Batch Action</label>
+              <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1.5">Select Batch Action</label>
               <div className="space-y-1.5">
                 {[
                   { id: 'watermark', label: 'Bulk Watermark', desc: 'Stamp text or custom logo across all pages', icon: Droplet },
@@ -222,17 +236,17 @@ export const BatchProcessingModal: React.FC = () => {
                     <div
                       key={op.id}
                       onClick={() => setOperation(op.id as BatchOperationType)}
-                      className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                      className={`p-3 rounded-[10px] border cursor-pointer transition-all ${
                         operation === op.id
-                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500/50 shadow-sm'
-                          : 'bg-zinc-50 dark:bg-zinc-800/40 border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+                          ? 'bg-[#6a5fc1]/10 border-[#6a5fc1] shadow-sm'
+                          : 'bg-[var(--surface-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
                       }`}
                     >
-                      <div className="flex items-center gap-2 font-semibold text-xs text-zinc-900 dark:text-zinc-100">
-                        <Icon className={`w-4 h-4 ${operation === op.id ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500'}`} />
+                      <div className="flex items-center gap-2 font-semibold text-xs text-[var(--text-primary)]">
+                        <Icon className={`w-4 h-4 ${operation === op.id ? 'text-[#422082] dark:text-[#c2ef4e]' : 'text-[var(--text-muted)]'}`} />
                         {op.label}
                       </div>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 ml-6">{op.desc}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5 ml-6">{op.desc}</p>
                     </div>
                   );
                 })}
@@ -240,18 +254,18 @@ export const BatchProcessingModal: React.FC = () => {
             </div>
 
             {/* Sub Settings */}
-            <div className="p-3 bg-zinc-50 dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700 space-y-3">
+            <div className="p-3 bg-[var(--surface-canvas)] rounded-[10px] border border-[var(--border-hairline)] space-y-3">
               {operation === 'watermark' && (
                 <>
                   {/* Watermark Type Toggle */}
-                  <div className="flex p-1 bg-zinc-200/70 dark:bg-zinc-900 rounded-lg gap-1">
+                  <div className="flex p-1 bg-[var(--surface-elevated)] border border-[var(--border-hairline)] rounded-[8px] gap-1">
                     <button
                       type="button"
                       onClick={() => setWatermarkType('text')}
-                      className={`flex-1 py-1 text-xs font-semibold rounded-md transition-colors ${
+                      className={`flex-1 py-1 text-xs font-semibold rounded-[6px] transition-colors cursor-pointer ${
                         watermarkType === 'text'
-                          ? 'bg-white dark:bg-zinc-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                          : 'text-zinc-500 dark:text-zinc-400'
+                          ? 'bg-[#150f23] dark:bg-[#6a5fc1] text-white shadow-sm'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       Text Stamp
@@ -259,10 +273,10 @@ export const BatchProcessingModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setWatermarkType('image')}
-                      className={`flex-1 py-1 text-xs font-semibold rounded-md transition-colors ${
+                      className={`flex-1 py-1 text-xs font-semibold rounded-[6px] transition-colors cursor-pointer ${
                         watermarkType === 'image'
-                          ? 'bg-white dark:bg-zinc-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                          : 'text-zinc-500 dark:text-zinc-400'
+                          ? 'bg-[#150f23] dark:bg-[#6a5fc1] text-white shadow-sm'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       Logo / Image
@@ -272,26 +286,26 @@ export const BatchProcessingModal: React.FC = () => {
                   {watermarkType === 'text' ? (
                     <>
                       <div>
-                        <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block mb-1">Watermark Text</label>
+                        <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">Watermark Text</label>
                         <input
                           type="text"
                           value={watermarkText}
                           onChange={(e) => setWatermarkText(e.target.value)}
-                          className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-semibold"
+                          className="w-full px-3 py-1.5 text-xs rounded-[6px] bg-[var(--surface-panel)] border border-[var(--border-strong)] font-semibold"
                         />
                       </div>
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <label className="text-[11px] text-zinc-500 block mb-1">Color</label>
+                          <label className="text-[11px] text-[var(--text-muted)] block mb-1">Color</label>
                           <input
                             type="color"
                             value={watermarkColor}
                             onChange={(e) => setWatermarkColor(e.target.value)}
-                            className="w-full h-8 rounded-lg cursor-pointer bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700"
+                            className="w-full h-8 rounded-[6px] cursor-pointer bg-[var(--surface-panel)] border border-[var(--border-strong)]"
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] text-zinc-500 block mb-1">Opacity ({Math.round(watermarkOpacity * 100)}%)</label>
+                          <label className="text-[11px] text-[var(--text-muted)] block mb-1">Opacity ({Math.round(watermarkOpacity * 100)}%)</label>
                           <input
                             type="range"
                             min="0.05"
@@ -299,11 +313,11 @@ export const BatchProcessingModal: React.FC = () => {
                             step="0.05"
                             value={watermarkOpacity}
                             onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
-                            className="w-full mt-2"
+                            className="w-full accent-[#6a5fc1] dark:accent-[#c2ef4e] mt-2"
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] text-zinc-500 block mb-1">Size ({watermarkSize}pt)</label>
+                          <label className="text-[11px] text-[var(--text-muted)] block mb-1">Size ({watermarkSize}pt)</label>
                           <input
                             type="range"
                             min="18"
@@ -311,7 +325,7 @@ export const BatchProcessingModal: React.FC = () => {
                             step="2"
                             value={watermarkSize}
                             onChange={(e) => setWatermarkSize(Number(e.target.value))}
-                            className="w-full mt-2"
+                            className="w-full accent-[#6a5fc1] dark:accent-[#c2ef4e] mt-2"
                           />
                         </div>
                       </div>
@@ -320,7 +334,7 @@ export const BatchProcessingModal: React.FC = () => {
                     /* Image / Logo Watermark */
                     <div className="space-y-2.5">
                       <div>
-                        <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block mb-1">
+                        <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
                           Upload Watermark Logo (PNG / JPG)
                         </label>
                         <input
@@ -331,14 +345,14 @@ export const BatchProcessingModal: React.FC = () => {
                           className="hidden"
                         />
                         {watermarkImageDataUrl ? (
-                          <div className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700">
+                          <div className="flex items-center justify-between p-2 rounded-[8px] bg-[var(--surface-panel)] border border-[var(--border-hairline)]">
                             <div className="flex items-center gap-2">
                               <img src={watermarkImageDataUrl} alt="Logo" className="w-8 h-8 object-contain rounded border" />
-                              <span className="text-[11px] text-zinc-600 dark:text-zinc-300 font-medium">Logo selected</span>
+                              <span className="text-[11px] text-[var(--text-primary)] font-medium">Logo selected</span>
                             </div>
                             <button
                               onClick={() => setWatermarkImageDataUrl(null)}
-                              className="text-rose-500 hover:text-rose-600 p-1"
+                              className="text-rose-500 hover:text-rose-600 p-1 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -347,7 +361,7 @@ export const BatchProcessingModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => watermarkImageInputRef.current?.click()}
-                            className="w-full py-2.5 px-3 border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-emerald-500 rounded-lg text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-white dark:bg-zinc-900 flex items-center justify-center gap-1.5"
+                            className="w-full py-2.5 px-3 border border-dashed border-[var(--border-strong)] hover:border-[#6a5fc1] rounded-[8px] text-xs font-semibold text-[#422082] dark:text-[#c2ef4e] bg-[var(--surface-panel)] flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <ImageIcon className="w-4 h-4" />
                             <span>Select PNG / JPG Logo</span>
@@ -357,11 +371,11 @@ export const BatchProcessingModal: React.FC = () => {
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[11px] text-zinc-500 block mb-1">Position</label>
+                          <label className="text-[11px] text-[var(--text-muted)] block mb-1">Position</label>
                           <select
                             value={watermarkPosition}
                             onChange={(e) => setWatermarkPosition(e.target.value as any)}
-                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700"
+                            className="w-full px-2 py-1.5 text-xs rounded-[6px] bg-[var(--surface-panel)] border border-[var(--border-strong)]"
                           >
                             <option value="center">Center</option>
                             <option value="bottom-right">Bottom Right</option>
@@ -371,7 +385,7 @@ export const BatchProcessingModal: React.FC = () => {
                           </select>
                         </div>
                         <div>
-                          <label className="text-[11px] text-zinc-500 block mb-1">Opacity ({Math.round(watermarkOpacity * 100)}%)</label>
+                          <label className="text-[11px] text-[var(--text-muted)] block mb-1">Opacity ({Math.round(watermarkOpacity * 100)}%)</label>
                           <input
                             type="range"
                             min="0.1"
@@ -379,7 +393,7 @@ export const BatchProcessingModal: React.FC = () => {
                             step="0.05"
                             value={watermarkOpacity}
                             onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
-                            className="w-full mt-2"
+                            className="w-full accent-[#6a5fc1] dark:accent-[#c2ef4e] mt-2"
                           />
                         </div>
                       </div>
@@ -391,11 +405,11 @@ export const BatchProcessingModal: React.FC = () => {
               {operation === 'pageNumbers' && (
                 <>
                   <div>
-                    <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block mb-1">Numbering Format</label>
+                    <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">Numbering Format</label>
                     <select
                       value={pageNumberFormat}
                       onChange={(e) => setPageNumberFormat(e.target.value as any)}
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-[6px] bg-[var(--surface-panel)] border border-[var(--border-strong)]"
                     >
                       <option value="Page {n} of {total}">Page X of Y (Standard)</option>
                       <option value="Page {n}">Page X</option>
@@ -403,11 +417,11 @@ export const BatchProcessingModal: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block mb-1">Position</label>
+                    <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">Position</label>
                     <select
                       value={pageNumberPosition}
                       onChange={(e) => setPageNumberPosition(e.target.value as any)}
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-[6px] bg-[var(--surface-panel)] border border-[var(--border-strong)]"
                     >
                       <option value="bottom-center">Bottom Center (Recommended)</option>
                       <option value="bottom-right">Bottom Right</option>
@@ -420,11 +434,11 @@ export const BatchProcessingModal: React.FC = () => {
 
               {operation === 'rotate' && (
                 <div>
-                  <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block mb-1">Rotation Angle</label>
+                  <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">Rotation Angle</label>
                   <select
                     value={rotationAngle}
                     onChange={(e) => setRotationAngle(Number(e.target.value) as any)}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700"
+                    className="w-full px-2.5 py-1.5 text-xs rounded-[6px] bg-[var(--surface-panel)] border border-[var(--border-strong)]"
                   >
                     <option value={90}>Rotate 90° Clockwise</option>
                     <option value={180}>Rotate 180° Flip</option>
@@ -434,7 +448,7 @@ export const BatchProcessingModal: React.FC = () => {
               )}
 
               {operation === 'flatten' && (
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-[var(--text-muted)]">
                   Form fields and interactive widgets in all uploaded files will be permanently merged into vector page graphics.
                 </p>
               )}
@@ -447,7 +461,7 @@ export const BatchProcessingModal: React.FC = () => {
             {/* File Dropzone */}
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-emerald-500 dark:hover:border-emerald-500 bg-zinc-50/60 dark:bg-zinc-800/30 rounded-2xl p-6 text-center cursor-pointer transition-colors group"
+              className="border border-dashed border-[var(--border-strong)] hover:border-[#6a5fc1] dark:hover:border-[#c2ef4e] bg-[var(--surface-canvas)] rounded-[12px] p-6 text-center cursor-pointer transition-colors group"
             >
               <input
                 type="file"
@@ -458,29 +472,29 @@ export const BatchProcessingModal: React.FC = () => {
                 className="hidden"
               />
               <div className="flex flex-col items-center gap-2">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="w-10 h-10 rounded-[10px] bg-[#6a5fc1]/15 text-[#422082] dark:text-[#c2ef4e] flex items-center justify-center group-hover:scale-110 transition-transform">
                   <Upload className="w-5 h-5" />
                 </div>
-                <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                  Drop multiple PDF documents here, or <span className="text-emerald-600 dark:text-emerald-400 underline">browse files</span>
+                <div className="text-xs font-semibold text-[var(--text-primary)]">
+                  Drop multiple PDF documents here, or <span className="text-[#422082] dark:text-[#c2ef4e] underline">browse files</span>
                 </div>
-                <div className="text-[11px] text-zinc-400">
+                <div className="text-[11px] text-[var(--text-muted)]">
                   Process up to 50 files simultaneously in local memory (Zero upload limits)
                 </div>
               </div>
             </div>
 
             {/* File Queue List */}
-            <div className="flex-1 flex flex-col bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden min-h-[200px]">
-              <div className="px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-700/60 flex items-center justify-between">
-                <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <div className="flex-1 flex flex-col bg-[var(--surface-canvas)] border border-[var(--border-hairline)] rounded-[12px] overflow-hidden min-h-[200px]">
+              <div className="px-4 py-2.5 bg-[var(--surface-elevated)] border-b border-[var(--border-hairline)] flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
                   Document Queue ({items.length} files)
                 </span>
                 {items.length > 0 && (
                   <button
                     onClick={handleClearAll}
                     disabled={isProcessing}
-                    className="text-[11px] text-rose-500 hover:text-rose-600 flex items-center gap-1"
+                    className="text-[11px] text-rose-500 hover:text-rose-600 flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" /> Clear List
                   </button>
@@ -489,24 +503,24 @@ export const BatchProcessingModal: React.FC = () => {
 
               <div className="flex-1 overflow-y-auto p-2 space-y-1.5 max-h-[260px]">
                 {items.length === 0 ? (
-                  <div className="h-full flex items-center justify-center text-xs text-zinc-400 py-8">
+                  <div className="h-full flex items-center justify-center text-xs text-[var(--text-muted)] py-8">
                     No files added to queue yet.
                   </div>
                 ) : (
                   items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs"
+                      className="flex items-center justify-between p-2.5 rounded-[10px] bg-[var(--surface-panel)] border border-[var(--border-hairline)] text-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        {item.status === 'pending' && <div className="w-2 h-2 rounded-full bg-zinc-400" />}
-                        {item.status === 'processing' && <div className="w-3.5 h-3.5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />}
+                        {item.status === 'pending' && <div className="w-2 h-2 rounded-full bg-[var(--text-muted)]" />}
+                        {item.status === 'processing' && <div className="w-3.5 h-3.5 border-2 border-[#6a5fc1] border-t-transparent rounded-full animate-spin" />}
                         {item.status === 'done' && <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />}
                         {item.status === 'error' && <AlertCircle className="w-4 h-4 text-rose-500 flex-shrink-0" />}
                         
                         <div className="truncate">
-                          <div className="font-medium text-zinc-800 dark:text-zinc-200 truncate">{item.name}</div>
-                          <div className="text-[10px] text-zinc-400">{item.pageCount} pages • {(item.bytes.length / 1024 / 1024).toFixed(2)} MB</div>
+                          <div className="font-medium text-[var(--text-primary)] truncate">{item.name}</div>
+                          <div className="text-[10px] text-[var(--text-muted)]">{item.pageCount} pages • {(item.bytes.length / 1024 / 1024).toFixed(2)} MB</div>
                         </div>
                       </div>
 
@@ -514,7 +528,7 @@ export const BatchProcessingModal: React.FC = () => {
                         {item.status === 'done' && (
                           <button
                             onClick={() => handleDownloadSingle(item)}
-                            className="p-1.5 hover:bg-emerald-50 dark:hover:bg-emerald-950 text-emerald-600 rounded-lg transition-colors"
+                            className="p-1.5 hover:bg-emerald-500/15 text-emerald-600 dark:text-[#c2ef4e] rounded-[8px] transition-colors cursor-pointer"
                             title="Download Processed PDF"
                           >
                             <Download className="w-3.5 h-3.5" />
@@ -523,7 +537,7 @@ export const BatchProcessingModal: React.FC = () => {
                         {!isProcessing && (
                           <button
                             onClick={() => handleRemoveItem(item.id)}
-                            className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-rose-500 rounded-lg transition-colors"
+                            className="p-1.5 hover:bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-rose-500 rounded-[8px] transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -537,7 +551,7 @@ export const BatchProcessingModal: React.FC = () => {
 
             {/* Bottom Actions */}
             <div className="flex items-center justify-between pt-2">
-              <div className="text-xs text-zinc-500">
+              <div className="text-xs text-[var(--text-muted)]">
                 {doneCount > 0 && `${doneCount} of ${items.length} documents completed.`}
               </div>
 
@@ -545,16 +559,16 @@ export const BatchProcessingModal: React.FC = () => {
                 {isDone && doneCount > 0 && (
                   <button
                     onClick={handleDownloadZip}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-md transition-all animate-bounce"
+                    className="btn-cap flex items-center gap-2 px-4 py-2.5 rounded-[8px] bg-[#422082] hover:bg-[#6a5fc1] text-white text-xs uppercase shadow-md transition-all cursor-pointer"
                   >
-                    <Archive className="w-4 h-4" /> Download All as ZIP
+                    <Archive className="w-4 h-4 text-[#c2ef4e]" /> Download All as ZIP
                   </button>
                 )}
 
                 <button
                   onClick={handleRunBatch}
                   disabled={items.length === 0 || isProcessing}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 disabled:opacity-50 text-xs font-semibold shadow-md transition-all"
+                  className="btn-cap flex items-center gap-2 px-5 py-2.5 rounded-[8px] bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] disabled:opacity-50 text-xs uppercase shadow-md transition-all cursor-pointer"
                 >
                   {isProcessing ? (
                     <>

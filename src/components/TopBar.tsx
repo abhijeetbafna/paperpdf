@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { usePDFStore } from '../store/pdfStore';
+import { usePDFStore, type ActiveModalType } from '../store/pdfStore';
 import { useToastStore } from '../store/toastStore';
+import { PaperPDFLogo } from './PaperPDFLogo';
 import {
-  FileText,
   ArrowCounterClockwise as Undo2,
   ArrowClockwise as Redo2,
   DownloadSimple as Download,
@@ -11,7 +11,6 @@ import {
   MagnifyingGlass as Search,
   CaretDown as ChevronDown,
   UploadSimple as Upload,
-  Receipt as Sparkles,
   GitDiff as GitCompare,
   Table,
   FileDoc as FileCode,
@@ -23,7 +22,7 @@ import {
   Files as Combine,
   Scissors,
   SquaresFour as LayoutGrid,
-  Lightning as Zap,
+  ArrowsInLineVertical as Zap,
   Hash,
   Lock,
   Image as ImageIcon,
@@ -31,6 +30,9 @@ import {
   FileXls as FileSpreadsheet,
   SidebarSimple as PanelRight,
   House as Home,
+  PenNib,
+  PencilSimpleLine,
+  ShieldCheck,
 } from '@phosphor-icons/react';
 
 interface TopBarProps {
@@ -45,6 +47,56 @@ const formatBytes = (bytes: number) => {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
+
+interface ToolMenuItem {
+  id: ActiveModalType;
+  label: string;
+  desc: string;
+  icon: React.ReactNode;
+  requiresDoc?: boolean;
+}
+
+const TOOL_GROUPS: { title: string; items: ToolMenuItem[] }[] = [
+  {
+    title: 'Organize',
+    items: [
+      { id: 'merge', label: 'Merge PDF', desc: 'Combine multiple files', icon: <Combine className="w-4 h-4 text-[#6a5fc1]" /> },
+      { id: 'split', label: 'Split PDF', desc: 'Extract page ranges', icon: <Scissors className="w-4 h-4 text-[#fa7faa]" /> },
+      { id: 'compress', label: 'Compress PDF', desc: 'Reduce file size', icon: <Zap className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" /> },
+      { id: 'organize', label: 'Organize Pages', desc: 'Reorder, rotate & delete', icon: <LayoutGrid className="w-4 h-4 text-[#6a5fc1]" />, requiresDoc: true },
+      { id: 'pageNumbers', label: 'Page Numbers', desc: 'Add page numbering', icon: <Hash className="w-4 h-4 text-[#79628c]" />, requiresDoc: true },
+      { id: 'batchStudio', label: 'Batch Processing', desc: 'Bulk watermark & ZIP', icon: <Layers className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" /> },
+    ],
+  },
+  {
+    title: 'Convert',
+    items: [
+      { id: 'wordConverter', label: 'PDF ↔ Word', desc: 'Convert .docx both ways', icon: <FileCode className="w-4 h-4 text-[#6a5fc1]" /> },
+      { id: 'tableExtractor', label: 'PDF to Excel', desc: 'Tables to .xlsx / .csv', icon: <Table className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" /> },
+      { id: 'pdfToPpt', label: 'PDF to PPT', desc: '16:9 PowerPoint slides', icon: <Presentation className="w-4 h-4 text-[#fa7faa]" /> },
+      { id: 'pdfToImages', label: 'PDF to Images', desc: 'PNG, JPG & WebP export', icon: <ImageIcon className="w-4 h-4 text-[#6a5fc1]" />, requiresDoc: true },
+      { id: 'imagesToPdf', label: 'Images to PDF', desc: 'Combine JPG/PNG to PDF', icon: <FileUp className="w-4 h-4 text-[#fa7faa]" /> },
+    ],
+  },
+  {
+    title: 'Edit & Sign',
+    items: [
+      { id: 'signature', label: 'Sign PDF', desc: 'Draw, type or upload', icon: <PenNib className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" /> },
+      { id: 'protect', label: 'Protect PDF', desc: 'Encrypt with password', icon: <Lock className="w-4 h-4 text-[#fa7faa]" />, requiresDoc: true },
+      { id: 'barcodeGenerator', label: 'QR & Barcode', desc: 'Generate vector stamps', icon: <QrCode className="w-4 h-4 text-[#6a5fc1]" /> },
+      { id: 'formResponses', label: 'Form Responses', desc: 'Export form data CSV', icon: <FileSpreadsheet className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" />, requiresDoc: true },
+    ],
+  },
+  {
+    title: 'Intelligence',
+    items: [
+      { id: 'pdfDiff', label: 'Compare PDF', desc: '4-mode visual redline', icon: <GitCompare className="w-4 h-4 text-[#6a5fc1]" /> },
+      { id: 'ocr', label: 'OCR PDF', desc: 'Scan to searchable text', icon: <ScanText className="w-4 h-4 text-[#422082] dark:text-[#c2ef4e]" /> },
+      { id: 'ttsReader', label: 'Read Aloud (TTS)', desc: 'Natural voice reader', icon: <Volume2 className="w-4 h-4 text-[#fa7faa]" /> },
+      { id: 'compliance', label: 'Privacy & Policy', desc: 'Zero-upload compliance', icon: <ShieldCheck className="w-4 h-4 text-[#6a5fc1]" /> },
+    ],
+  },
+];
 
 export const TopBar: React.FC<TopBarProps> = ({
   onOpenCommandPalette,
@@ -61,8 +113,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     redo,
     undoStack,
     redoStack,
-    loadDocument,
-    loadSampleDocument,
+    requestDocumentImport,
     setActiveModal,
     resetWorkspace,
     theme,
@@ -71,9 +122,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   const { showToast } = useToastStore();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const studiosMenuRef = useRef<HTMLDivElement>(null);
-
-  const [showStudiosMenu, setShowStudiosMenu] = useState(false);
+  const toolsMenuRef = useRef<HTMLDivElement>(null);
+  const [showToolsMenu, setShowToolsMenu] = useState(false);
 
   const activePageCount = pageDimensions.filter(
     (p) => !deletedPages.includes(p.pageNumber - 1)
@@ -82,12 +132,19 @@ export const TopBar: React.FC<TopBarProps> = ({
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (studiosMenuRef.current && !studiosMenuRef.current.contains(target)) {
-        setShowStudiosMenu(false);
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(target)) {
+        setShowToolsMenu(false);
       }
     };
+    const handleOpenPdfPicker = () => {
+      fileInputRef.current?.click();
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    window.addEventListener('paperpdf:open-pdf-picker', handleOpenPdfPicker);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('paperpdf:open-pdf-picker', handleOpenPdfPicker);
+    };
   }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -97,7 +154,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       const reader = new FileReader();
       reader.onload = (ev) => {
         if (ev.target?.result instanceof ArrayBuffer) {
-          loadDocument(new Uint8Array(ev.target.result), file.name);
+          requestDocumentImport(new Uint8Array(ev.target.result), file.name);
         }
       };
       reader.readAsArrayBuffer(file);
@@ -108,7 +165,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <header className="h-14 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 select-none z-40 shrink-0 transition-colors">
+    <header className="h-14 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4 select-none z-40 shrink-0 transition-colors">
       <input
         ref={fileInputRef}
         type="file"
@@ -117,274 +174,245 @@ export const TopBar: React.FC<TopBarProps> = ({
         className="hidden"
       />
 
-      {/* Left: Brand & Active Document / Edition Badge */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      {/* Left: Fresh Custom JS Logo + Optional Active Document Info */}
+      <div className="flex items-center gap-3 min-w-0 shrink-0">
         <button
           type="button"
           onClick={() => {
             if (documentBytes) resetWorkspace();
           }}
-          className="flex items-center gap-2 group cursor-pointer shrink-0"
-          title={documentBytes ? 'Return to Studio Home' : 'PaperPDF Atelier'}
+          className="cursor-pointer shrink-0 flex items-center"
+          title={documentBytes ? 'Return to PaperPDF Home' : 'PaperPDF'}
         >
-          <div className="w-8 h-8 rounded-xl bg-[#D94E28] flex items-center justify-center text-white shadow-sm shadow-[#D94E28]/25 group-hover:scale-105 transition-transform">
-            <FileText className="w-4 h-4" />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
-              PaperPDF
-            </span>
-            {!documentBytes && (
-              <span className="hidden sm:inline-block text-[10px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-[var(--surface-subtle)] text-[#D94E28] font-semibold border border-[var(--border-hairline)]">
-                Studio
-              </span>
-            )}
-          </div>
+          <PaperPDFLogo size={32} showWordmark />
         </button>
 
-        {documentBytes ? (
-          <div className="flex items-center gap-1.5 pl-2.5 border-l border-[var(--border-hairline)] min-w-0">
+        {documentBytes && (
+          <div className="flex items-center gap-2 pl-3 border-l border-[var(--border-hairline)] min-w-0">
             <button
               type="button"
               onClick={resetWorkspace}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0 cursor-pointer"
+              className="p-1.5 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors shrink-0 cursor-pointer"
               title="Back to Home"
             >
               <Home className="w-3.5 h-3.5" />
             </button>
             <span
-              className="text-xs font-semibold text-[var(--text-primary)] truncate max-w-[110px] sm:max-w-[160px]"
+              className="text-xs font-semibold text-[var(--text-primary)] truncate max-w-[120px] sm:max-w-[170px]"
               title={`${fileName} (${activePageCount} pages, ${formatBytes(fileSize)})`}
             >
               {fileName}
             </span>
-            <span className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[10px] font-mono text-[var(--text-secondary)] shrink-0">
+            <span className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-[4px] bg-[var(--surface-elevated)] border border-[var(--border-hairline)] text-[10px] font-mono-code text-[var(--text-muted)] shrink-0">
               {activePageCount}p
             </span>
           </div>
-        ) : null}
+        )}
       </div>
 
-      {/* Center: Clean Navigation / Undo-Redo + Studios */}
-      <nav className="hidden md:flex items-center gap-1 bg-[var(--surface-subtle)]/80 border border-[var(--border-hairline)] rounded-xl p-1 shrink-0">
-        {documentBytes ? (
-          <>
-            <div className="flex items-center gap-0.5 pr-1 border-r border-[var(--border-hairline)]">
-              <button
-                type="button"
-                onClick={undo}
-                disabled={undoStack.length === 0}
-                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-panel)] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-                title="Undo (Ctrl+Z)"
-              >
-                <Undo2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={redo}
-                disabled={redoStack.length === 0}
-                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-panel)] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-                title="Redo (Ctrl+Y)"
-              >
-                <Redo2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
+      {/* Center: Core PDF Tools (iLovePDF / Smallpdf-style Focus) */}
+      <nav className="hidden md:flex items-center gap-1 min-w-0">
+        {documentBytes && (
+          <div className="flex items-center gap-0.5 pr-2 mr-1 border-r border-[var(--border-hairline)]">
             <button
               type="button"
-              onClick={() => setActiveModal('pdfDiff')}
-              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-panel)] transition-all cursor-pointer"
+              onClick={undo}
+              disabled={undoStack.length === 0}
+              className="p-1.5 rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              title="Undo (Ctrl+Z)"
             >
-              <GitCompare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>Diff</span>
+              <Undo2 className="w-4 h-4" />
             </button>
-
             <button
               type="button"
-              onClick={() => setActiveModal('tableExtractor')}
-              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-panel)] transition-all cursor-pointer"
+              onClick={redo}
+              disabled={redoStack.length === 0}
+              className="p-1.5 rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              title="Redo (Ctrl+Y)"
             >
-              <Table className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Table → Excel</span>
+              <Redo2 className="w-4 h-4" />
             </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveModal('ocr')}
-              className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-panel)] transition-all cursor-pointer"
-            >
-              <ScanText className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
-              <span>OCR</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => setActiveModal('pdfDiff')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-panel)] transition-all cursor-pointer"
-            >
-              <GitCompare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>Visual Diff</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveModal('tableExtractor')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-panel)] transition-all cursor-pointer"
-            >
-              <Table className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Table → Excel</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveModal('wordConverter')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-panel)] transition-all cursor-pointer"
-            >
-              <FileCode className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-              <span>Word Studio</span>
-            </button>
-          </>
+          </div>
         )}
 
-        {/* All Studios Dropdown */}
-        <div ref={studiosMenuRef} className="relative">
+        <button
+          type="button"
+          onClick={() => setActiveModal('merge')}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <Combine className="w-3.5 h-3.5 text-[#6a5fc1]" />
+          <span>Merge PDF</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveModal('split')}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <Scissors className="w-3.5 h-3.5 text-[#fa7faa]" />
+          <span>Split PDF</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveModal('compress')}
+          className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <Zap className="w-3.5 h-3.5 text-[#422082] dark:text-[#c2ef4e]" />
+          <span>Compress PDF</span>
+        </button>
+
+        {!documentBytes && (
           <button
             type="button"
-            onClick={() => setShowStudiosMenu(!showStudiosMenu)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--surface-panel)] text-[var(--text-primary)] border border-[var(--border-hairline)] shadow-xs hover:border-[var(--border-strong)] transition-all cursor-pointer"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors whitespace-nowrap cursor-pointer"
           >
-            <Layers className="w-3.5 h-3.5 text-[#D94E28]" />
-            <span>{documentBytes ? 'Studios' : 'All Studios'}</span>
-            <ChevronDown className="w-3 h-3 opacity-60" />
+            <PencilSimpleLine className="w-3.5 h-3.5 text-[#6a5fc1]" />
+            <span>Edit PDF</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setActiveModal('signature')}
+          className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <PenNib className="w-3.5 h-3.5 text-[#422082] dark:text-[#c2ef4e]" />
+          <span>Sign PDF</span>
+        </button>
+
+        {/* All Tools Mega-Dropdown */}
+        <div ref={toolsMenuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setShowToolsMenu(!showToolsMenu)}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              showToolsMenu
+                ? 'bg-[var(--surface-elevated)] text-[var(--text-primary)]'
+                : 'text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]'
+            }`}
+          >
+            <span>All Tools</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 opacity-60 transition-transform duration-150 ${
+                showToolsMenu ? 'rotate-180' : ''
+              }`}
+            />
           </button>
 
-          {showStudiosMenu && (
-            <div className="absolute top-11 left-1/2 -translate-x-1/2 w-[360px] sm:w-[440px] bg-[var(--surface-panel)] border border-[var(--border-hairline)] rounded-2xl p-3 shadow-2xl z-50 animate-popover">
-              <div className="px-2 pb-2 mb-2 border-b border-[var(--border-hairline)] flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                  Client-Side Studios
-                </span>
-                <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
-                  100% Local
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  { id: 'pdfDiff', label: 'Visual PDF Diff', icon: <GitCompare className="w-4 h-4 text-indigo-500" />, always: true },
-                  { id: 'tableExtractor', label: 'Table to Excel', icon: <Table className="w-4 h-4 text-emerald-500" />, always: true },
-                  { id: 'wordConverter', label: 'Word Studio (.docx)', icon: <FileCode className="w-4 h-4 text-sky-500" />, always: true },
-                  { id: 'pdfToPpt', label: 'PDF to PPT (.pptx)', icon: <Presentation className="w-4 h-4 text-orange-500" />, always: true },
-                  { id: 'ocr', label: 'In-Browser OCR', icon: <ScanText className="w-4 h-4 text-violet-500" />, always: true },
-                  { id: 'ttsReader', label: 'Voice Reader (TTS)', icon: <Volume2 className="w-4 h-4 text-sky-500" />, always: true },
-                  { id: 'batchStudio', label: 'Batch Surgery', icon: <Layers className="w-4 h-4 text-[#D94E28]" />, always: true },
-                  { id: 'barcodeGenerator', label: 'QR & Barcodes', icon: <QrCode className="w-4 h-4 text-purple-500" />, always: true },
-                  { id: 'merge', label: 'Merge PDFs', icon: <Combine className="w-4 h-4 text-blue-500" />, always: true },
-                  { id: 'imagesToPdf', label: 'Images to PDF', icon: <FileUp className="w-4 h-4 text-pink-500" />, always: true },
-                  { id: 'split', label: 'Split Pages', icon: <Scissors className="w-4 h-4 text-amber-500" />, always: false },
-                  { id: 'organize', label: 'Organize Grid', icon: <LayoutGrid className="w-4 h-4 text-indigo-500" />, always: false },
-                  { id: 'compress', label: 'Compress PDF', icon: <Zap className="w-4 h-4 text-emerald-500" />, always: false },
-                  { id: 'pageNumbers', label: 'Page Numbers', icon: <Hash className="w-4 h-4 text-zinc-500" />, always: false },
-                  { id: 'protect', label: 'Protect & Encrypt', icon: <Lock className="w-4 h-4 text-rose-500" />, always: false },
-                  { id: 'pdfToImages', label: 'PDF to Images', icon: <ImageIcon className="w-4 h-4 text-pink-500" />, always: false },
-                  { id: 'formResponses', label: 'Form Responses', icon: <FileSpreadsheet className="w-4 h-4 text-emerald-500" />, always: false },
-                ]
-                  .filter((item) => item.always || Boolean(documentBytes))
-                  .map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveModal(item.id as any);
-                        setShowStudiosMenu(false);
-                      }}
-                      className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors text-left cursor-pointer"
-                    >
-                      <span className="shrink-0">{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  ))}
+          {showToolsMenu && (
+            <div className="absolute top-11 left-1/2 -translate-x-1/2 w-[560px] max-w-[92vw] bg-[var(--surface-panel)] border border-[var(--border-strong)] rounded-[12px] p-4 shadow-2xl z-50 animate-popover">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {TOOL_GROUPS.map((group) => (
+                  <div key={group.title} className="space-y-2">
+                    <div className="px-2 font-mono-code text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      {group.title}
+                    </div>
+                    <div className="space-y-0.5">
+                      {group.items
+                        .filter((item) => !item.requiresDoc || Boolean(documentBytes))
+                        .map((item) => (
+                          <button
+                            key={String(item.id)}
+                            type="button"
+                            onClick={() => {
+                              setActiveModal(item.id);
+                              setShowToolsMenu(false);
+                            }}
+                            className="w-full flex items-start gap-2 p-2 rounded-[8px] hover:bg-[var(--surface-elevated)] transition-colors text-left cursor-pointer"
+                          >
+                            <span className="mt-0.5 shrink-0">{item.icon}</span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-[var(--text-primary)] leading-tight">
+                                {item.label}
+                              </div>
+                              <div className="text-[10px] text-[var(--text-muted)] leading-tight mt-0.5">
+                                {item.desc}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
         </div>
       </nav>
 
-      {/* Right: Search, Sample/Open, Theme, Inspector, Export */}
+      {/* Right: Search, Theme, Inspector, Primary Action */}
       <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-muted)] transition-colors cursor-pointer"
-          title="Open Command Palette (Ctrl+K)"
+          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-[var(--surface-canvas)] hover:bg-[var(--surface-elevated)] border border-[var(--border-hairline)] text-xs text-[var(--text-muted)] transition-colors cursor-pointer"
+          title="Search all PDF tools (Ctrl+K)"
         >
           <Search className="w-3.5 h-3.5" />
-          <span className="hidden xl:inline">Search tools...</span>
-          <kbd className="px-1.5 py-0.5 rounded bg-[var(--surface-panel)] border border-[var(--border-hairline)] text-[10px] font-mono text-[var(--text-secondary)]">
-            Ctrl+K
-          </kbd>
-        </button>
-
-        {!documentBytes && (
-          <button
-            type="button"
-            onClick={loadSampleDocument}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--surface-panel)] hover:bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Sample</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-            documentBytes
-              ? 'bg-[var(--surface-panel)] hover:bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)]'
-              : 'bg-[#D94E28] hover:bg-[#BF411E] text-white shadow-sm shadow-[#D94E28]/20'
-          }`}
-          title="Open PDF from device"
-        >
-          <Upload className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Open PDF</span>
+          <kbd className="font-mono-code text-[10px] text-[var(--text-secondary)]">Ctrl+K</kbd>
         </button>
 
         <button
           type="button"
           onClick={toggleTheme}
-          className="p-2 rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-elevated)] border border-[var(--border-hairline)] text-[var(--text-secondary)] transition-colors cursor-pointer"
-          title={theme === 'dark' ? 'Switch to Warm Paper (Light)' : 'Switch to Charcoal Studio (Dark)'}
+          className="p-2 rounded-[8px] hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Midnight Violet Dark Mode'}
         >
-          {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
+          {theme === 'dark' ? (
+            <Sun className="w-4 h-4 text-[#c2ef4e]" />
+          ) : (
+            <Moon className="w-4 h-4 text-[#422082]" />
+          )}
         </button>
 
-        {documentBytes && (
+        {documentBytes ? (
           <>
             <button
               type="button"
+              onClick={() => fileInputRef.current?.click()}
+              data-testid="workspace-open-pdf-btn"
+              className="btn-cap inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[var(--surface-canvas)] hover:bg-[var(--surface-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[11px] uppercase transition-colors cursor-pointer shrink-0"
+              title="Open or import a new PDF from device"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#6a5fc1] dark:text-[#c2ef4e]" />
+              <span>Open PDF</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onToggleInspector}
-              className={`hidden lg:flex p-2 rounded-xl border transition-colors cursor-pointer ${
+              className={`hidden lg:flex p-2 rounded-[8px] transition-colors cursor-pointer ${
                 isInspectorOpen
-                  ? 'bg-[#D94E28]/10 border-[#D94E28]/30 text-[#D94E28]'
-                  : 'bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[#6a5fc1]/15 text-[#422082] dark:text-[#c2ef4e]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]'
               }`}
               title="Toggle Properties Inspector"
             >
-              <PanelRight className="w-3.5 h-3.5" />
+              <PanelRight className="w-4 h-4" />
             </button>
 
             <button
               type="button"
               onClick={() => setActiveModal('export')}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#D94E28] hover:bg-[#BF411E] text-white text-xs font-semibold shadow-sm shadow-[#D94E28]/20 transition-all cursor-pointer"
+              className="btn-cap inline-flex items-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] text-[12px] uppercase shadow-sm transition-colors cursor-pointer"
               title="Preview, Rename & Export PDF (Ctrl+S)"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export</span>
             </button>
           </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="btn-cap inline-flex items-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#150f23] dark:bg-white hover:bg-[#2a1f42] dark:hover:bg-[#f0f0f0] text-white dark:text-[#1f1633] text-[12px] uppercase shadow-sm transition-colors cursor-pointer"
+            title="Open PDF from device"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Open PDF</span>
+          </button>
         )}
       </div>
     </header>

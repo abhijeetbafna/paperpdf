@@ -18,9 +18,9 @@ const VARIANT_STYLES: Record<
     badge: 'bg-emerald-500/10',
   },
   info: {
-    icon: <Info className="w-4 h-4 text-blue-500 shrink-0" />,
-    border: 'border-blue-500/30',
-    badge: 'bg-blue-500/10',
+    icon: <Info className="w-4 h-4 text-[#6a5fc1] dark:text-[#c2ef4e] shrink-0" />,
+    border: 'border-[#6a5fc1]/30',
+    badge: 'bg-[#6a5fc1]/10',
   },
   warning: {
     icon: <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />,
@@ -49,14 +49,14 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto animate-slide-up flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border ${style.border} shadow-xl text-xs font-medium text-zinc-800 dark:text-zinc-100`}
+            className={`pointer-events-auto animate-slide-up flex items-center gap-2.5 px-3.5 py-2.5 rounded-[12px] bg-[var(--surface-panel)]/95 backdrop-blur-md border ${style.border} shadow-xl text-xs font-medium text-[var(--text-primary)]`}
           >
-            <div className={`p-1 rounded-lg ${style.badge}`}>{style.icon}</div>
+            <div className={`p-1 rounded-[8px] ${style.badge}`}>{style.icon}</div>
             <span className="flex-1 leading-snug">{toast.message}</span>
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
-              className="p-1 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="p-1 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />
