@@ -232,7 +232,7 @@ function pushUndoSnapshot(undoStack: HistoryState[], snapshot: HistoryState): Hi
 }
 
 const initialTheme: 'dark' | 'light' =
-  typeof window !== 'undefined' && localStorage.getItem('paperpdf_theme') === 'light'
+  typeof window !== 'undefined' && localStorage.getItem('paperpdf_theme_v2') === 'light'
     ? 'light'
     : 'dark';
 
@@ -396,7 +396,7 @@ export const usePDFStore = create<PDFState>((set, get) => ({
       } else {
         document.documentElement.classList.remove('dark');
       }
-      localStorage.setItem('paperpdf_theme', theme);
+      localStorage.setItem('paperpdf_theme_v2', theme);
     }
     set({ theme });
   },
